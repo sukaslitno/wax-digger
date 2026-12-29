@@ -121,12 +121,12 @@ class VersionTests(unittest.TestCase):
 
 class RoundCornersTests(unittest.TestCase):
     def test_region_math(self):
-        # 100% scale: window 600x432 -> region box one pixel past the edge, 128px corner diameter
-        self.assertEqual(wax.round_region_params(600, 432, 96), (601, 433, 128))
-        # 150% scale: a 900x648 physical window, corner diameter 192
-        self.assertEqual(wax.round_region_params(900, 648, 144), (901, 649, 192))
-        self.assertEqual(wax.round_region_params(1200, 864, 192), (1201, 865, 256))
-        self.assertEqual(wax.round_region_params(600, 260, 0), (601, 261, 128))  # unknown dpi -> 96
+        # 100% scale: window 600x432 -> region box one pixel past the edge, 72px corner diameter (36px radius)
+        self.assertEqual(wax.round_region_params(600, 432, 96), (601, 433, 72))
+        # 150% scale: a 900x648 physical window, corner diameter 108
+        self.assertEqual(wax.round_region_params(900, 648, 144), (901, 649, 108))
+        self.assertEqual(wax.round_region_params(1200, 864, 192), (1201, 865, 144))
+        self.assertEqual(wax.round_region_params(600, 260, 0), (601, 261, 72))  # unknown dpi -> 96
 
     def test_never_touches_other_platforms(self):
         if sys.platform != "win32":
@@ -164,10 +164,14 @@ class PageTests(unittest.TestCase):
         ])
         probe = src + """
         const out = {
-          apple: drmMessage(drmService(hostOf("https://music.apple.com/us/album/x"))),
-          appleRu: (lang = "ru", drmMessage("apple music")),
+          tidal: drmMessage(drmService(hostOf("https://tidal.com/browse/track/1"))),
+          tidalRu: (lang = "ru", drmMessage("tidal")),
           amazon: drmService(hostOf("music.amazon.co.uk/albums/x")),
-          deezer: drmService(hostOf("https://www.deezer.com/track/1")),
+          supported: [
+            drmService(hostOf("https://music.apple.com/us/album/x")),
+            drmService(hostOf("https://www.deezer.com/track/1")),
+            drmService(hostOf("https://music.yandex.ru/album/1/track/2")),
+          ],
           fine: [drmService(hostOf("https://open.spotify.com/track/1")), drmService(hostOf("https://x.bandcamp.com/a"))],
           drop1: linkFromDrop("# comment\\r\\nhttps://youtu.be/abc\\r\\n", ""),
           drop2: linkFromDrop("", "  https://a.com/x \\nmore"),
@@ -178,10 +182,10 @@ class PageTests(unittest.TestCase):
         r = subprocess.run(["node", "-e", probe], capture_output=True, text=True, timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
         out = json.loads(r.stdout)
-        self.assertEqual(out["apple"], "apple music is drm-locked — try bandcamp, youtube or spotify")
-        self.assertEqual(out["appleRu"], "apple music под drm — бери с bandcamp, youtube или spotify")
+        self.assertEqual(out["tidal"], "tidal is drm-locked — try yandex, spotify, youtube or bandcamp")
+        self.assertEqual(out["tidalRu"], "tidal под drm — бери с яндекса, spotify, youtube или bandcamp")
         self.assertEqual(out["amazon"], "amazon music")
-        self.assertEqual(out["deezer"], "deezer")
+        self.assertEqual(out["supported"], ["", "", ""])
         self.assertEqual(out["fine"], ["", ""])
         self.assertEqual(out["drop1"], "https://youtu.be/abc")
         self.assertEqual(out["drop2"], "https://a.com/x")

@@ -36,10 +36,11 @@ def main():
     # details screen: an in-window screen like info, closed by the corner (x) and Esc,
     # every new string in one lookup for the coming translation
     for marker in ('id="detailsScreen"', 'id="detailsSummary"', 'id="detailsLog"', 'id="copyBtn"',
+                   'id="accountsScreen"', 'id="accountsBtn"', 'id="updateCard"',
                    'id="statusMore"', "const STRINGS = ", '"/log/"', '"copy_text"'):
         assert marker in page, f"missing {marker}"
     assert 'class="btn btn--white btn--full" id="copyBtn"' in page, "copy must be the white button-large"
-    assert "if (info || details) { info = details = false;" in page, "Esc must close the details screen"
+    assert "if (info || details || accounts) { info = details = accounts" in page, "Esc must close overlay screens"
     assert c.get("/log/999999").status_code == 404
 
     # the window is dragged by the modal backdrop only — easy_drag would hijack

@@ -215,7 +215,7 @@ class YtdlpManager:
         return (not self.busy() and not self._update_lock.locked()
                 and self.now() - self._last_forced >= FORCED_INTERVAL)
 
-    def check(self, force=False):
+    def check(self, force=False, manual=False):
         """Update the user copy if a check is due and no download is running.
 
         Returns "updated" (a newer yt-dlp is now in use), "current", "failed",
@@ -225,11 +225,16 @@ class YtdlpManager:
             return "skipped"
         try:
             now = self.now()
-            if force:
+            if manual:
+                pass
+            elif force:
                 if now - self._last_forced < FORCED_INTERVAL:
                     return "skipped"
             else:
-                last = self.load_config().get(CONFIG_KEY, 0)
+                cfg = self.load_config()
+                if cfg.get("auto_update", True) is False:
+                    return "skipped"
+                last = cfg.get(CONFIG_KEY, 0)
                 if not isinstance(last, (int, float)):
                     last = 0
                 if now - last < CHECK_INTERVAL or now - self._last_attempt < RETRY_INTERVAL:
@@ -237,7 +242,7 @@ class YtdlpManager:
             if self.busy():
                 return "skipped"
             self._last_attempt = now
-            if force:
+            if force or manual:
                 self._last_forced = now
             result = self._update()
             if result in ("updated", "current"):

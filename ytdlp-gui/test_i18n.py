@@ -165,7 +165,7 @@ class PageDictionaryTests(DictionaryShape, unittest.TestCase):
         script = re.sub(r"/\*.*?\*/", "", script, flags=re.S)
         script = re.sub(r"(^|\s)//[^\n]*", "", script)
         words = re.compile(r"^[a-z][a-z'’-]*( [a-z'’.,!?…:-]+)+$", re.I)
-        allowed = {"btn btn--full ", "apple music", "amazon music"}   # class names, brands
+        allowed = {"btn btn--full ", "btn svc-action ", "status-link status-link--muted", "apple music", "amazon music"}   # class names, brands
         found = []
         for literal in re.findall(r'"([^"\\\n]*)"|`([^`\\\n]*)`', script):
             text = "".join(literal)

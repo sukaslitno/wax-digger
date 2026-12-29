@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 import webview
 from flask import Flask, Response, jsonify, render_template, request, send_from_directory
 
+import providers
 import ytdlp_update
 from i18n import get_language, normalize as normalize_language, set_language, system_language, tr
 
@@ -27,7 +28,7 @@ URL = f"http://{HOST}:{PORT}"
 IS_WINDOWS = os.name == "nt"
 
 # Shown on the info screen (served by /status). The one place to bump it.
-APP_VERSION = "1.1.5"
+APP_VERSION = "1.2.0"
 
 # The UI is a fixed 600px-wide modal; height follows the screen it shows
 # (260 empty / 336 folder / 396 info / 432 filled) via Api.resize().
@@ -91,6 +92,14 @@ def find_ffmpeg_location():
     return None
 
 
+def find_ffmpeg():
+    """Path to ffmpeg executable (bundled first, else PATH)."""
+    bundled = bundled_binary("ffmpeg")
+    if bundled:
+        return bundled
+    return shutil.which("ffmpeg") or "ffmpeg"
+
+
 FFMPEG_LOCATION = find_ffmpeg_location()
 CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".wax-digger_config.json")
 
@@ -143,6 +152,54 @@ def existing_gofi_session():
 
 
 deezer_arl = os.environ.get("DEEZER_ARL", "").strip() or existing_gofi_session()
+yandex_token = os.environ.get("YANDEX_MUSIC_TOKEN", "").strip()
+yandex_account = {"has_plus": None, "login": ""}
+
+
+def load_saved_sessions():
+    """Load locally saved tokens from the OS Keychain at desktop app startup."""
+    global deezer_arl, yandex_token, yandex_account
+    if not deezer_arl:
+        deezer_arl = providers.keychain_get("deezer_arl")
+    if not yandex_token:
+        yandex_token = providers.keychain_get("yandex_token")
+    if yandex_token and yandex_account.get("has_plus") is None:
+        info = providers.verify_yandex_token(yandex_token)
+        if info.get("ok"):
+            yandex_account = {"has_plus": info["has_plus"], "login": info["login"]}
+        else:
+            yandex_account = {"has_plus": False, "login": ""}
+
+
+def provider_priority():
+    val = load_config().get("provider_priority", "yandex")
+    return val if val in ("yandex", "deezer") else "yandex"
+
+
+def choose_engine(url, prefer_lossless=False):
+    """Pick the download backend for url: 'yandex' | 'yandex_cross' | 'deezer' | 'yt-dlp'."""
+    if providers.yandex_link(url):
+        return "yandex"
+    if spotify_link(url):
+        if provider_priority() == "yandex" and yandex_token:
+            return "yandex_cross"
+        if deezer_arl:
+            return "deezer"
+        if yandex_token:
+            return "yandex_cross"
+        return "deezer"
+    if providers.apple_music_link(url):
+        if yandex_token:
+            return "yandex_cross"
+        return "needs_account"
+    if providers.deezer_link(url):
+        if yandex_token:
+            return "yandex_cross"
+        return "needs_account"
+    if prefer_lossless and (youtube_video_link(url) or _link_host(url) == "music.youtube.com"):
+        if yandex_token:
+            return "yandex_cross"
+    return "yt-dlp"
 
 DEFAULT_FOLDER = os.path.join(os.path.expanduser("~"), "Downloads")
 TEMP_DIR = os.path.join(tempfile.gettempdir(), "wax-digger-temp")
@@ -792,7 +849,8 @@ _SECRET_RES = [
     # arl=…, "arl": "…", arl: …
     re.compile(r"(?i)(\barl[\"']?\s*[=:]\s*[\"']?)[^\s\"',;&]+"),
     re.compile(r"(?i)(\b(?:authorization|cookie|set-cookie)\s*:\s*)[^\r\n]+"),
-    re.compile(r"(?i)(\bbearer\s+)[\w.~+/=-]+"),
+    re.compile(r"(?i)(\b(?:bearer|oauth)\s+)[\w.~+/=-]+"),
+    re.compile(r"()\by0_[A-Za-z0-9_-]{20,}\b"),
     re.compile(r"()\b[0-9a-fA-F]{120,}\b"),  # an ARL is 192 hex chars
 ]
 
@@ -833,7 +891,7 @@ class DownloadLog:
         self.dropped = 0                    # lines that fell off the front
 
     def _secrets(self):
-        return (deezer_arl,)
+        return (deezer_arl, yandex_token)
 
     def _clean(self, text):
         return _clip(scrub(text, self._secrets()))
@@ -1029,7 +1087,8 @@ def status():
     cfg = load_config()
     return jsonify({"status": "running", "output_path": cfg.get("output_path", DEFAULT_FOLDER),
                     "ytdlp_version": ytdlp_manager.known_version(),
-                    "version": APP_VERSION})
+                    "version": APP_VERSION,
+                    "auto_update": cfg.get("auto_update", True) is not False})
 
 
 @app.route("/language", methods=["GET", "POST"])
@@ -1070,15 +1129,96 @@ def choose_folder():
     return jsonify({"path": load_config().get("output_path", DEFAULT_FOLDER)})
 
 
-@app.route("/deezer-session", methods=["GET", "POST"])
+@app.route("/deezer-session", methods=["GET", "POST", "DELETE"])
 def deezer_session():
     global deezer_arl
+    if request.method == "DELETE":
+        deezer_arl = ""
+        providers.keychain_delete("deezer_arl")
+        return jsonify({"available": False})
     if request.method == "POST":
         value = (request.get_json(silent=True) or {}).get("arl", "")
         if not isinstance(value, str) or len(value.strip()) != 192:
             return jsonify({"error": tr("api.arl_length")}), 400
         deezer_arl = value.strip()
+        providers.keychain_set("deezer_arl", deezer_arl)
     return jsonify({"available": bool(deezer_arl)})
+
+
+@app.route("/yandex-session", methods=["GET", "POST", "DELETE"])
+def yandex_session():
+    global yandex_token, yandex_account
+    if request.method == "DELETE":
+        yandex_token = ""
+        yandex_account = {"has_plus": None, "login": ""}
+        providers.keychain_delete("yandex_token")
+        return jsonify({"available": False, "has_plus": False, "login": ""})
+    if request.method == "POST":
+        value = (request.get_json(silent=True) or {}).get("token", "")
+        if not isinstance(value, str) or len(value.strip()) < 8:
+            return jsonify({"error": tr("api.token_invalid")}), 400
+        tok = value.strip()
+        info = providers.verify_yandex_token(tok)
+        if not info.get("ok"):
+            return jsonify({"error": tr("api.token_invalid")}), 400
+        yandex_token = tok
+        yandex_account = {"has_plus": bool(info.get("has_plus")), "login": info.get("login", "")}
+        providers.keychain_set("yandex_token", yandex_token)
+    return jsonify({
+        "available": bool(yandex_token),
+        "has_plus": bool(yandex_account.get("has_plus")) if yandex_token else False,
+        "login": yandex_account.get("login", "") if yandex_token else "",
+    })
+
+
+@app.route("/accounts")
+def accounts():
+    return jsonify({
+        "yandex": {
+            "connected": bool(yandex_token),
+            "has_plus": bool(yandex_account.get("has_plus")) if yandex_token else False,
+            "login": yandex_account.get("login", "") if yandex_token else "",
+        },
+        "deezer": {"connected": bool(deezer_arl)},
+        "priority": provider_priority(),
+    })
+
+
+@app.route("/accounts/priority", methods=["POST"])
+def accounts_priority():
+    val = (request.get_json(silent=True) or {}).get("priority", "")
+    if val not in ("yandex", "deezer"):
+        return jsonify({"error": "invalid priority"}), 400
+    cfg = load_config()
+    cfg["provider_priority"] = val
+    save_config(cfg)
+    return jsonify({"priority": val})
+
+
+@app.route("/update-settings", methods=["GET", "POST"])
+def update_settings():
+    cfg = load_config()
+    if request.method == "POST":
+        val = (request.get_json(silent=True) or {}).get("auto_update")
+        if isinstance(val, bool):
+            cfg["auto_update"] = val
+            save_config(cfg)
+    return jsonify({"auto_update": cfg.get("auto_update", True) is not False})
+
+
+@app.route("/check-updates", methods=["POST"])
+def check_updates():
+    yt_status = ytdlp_manager.check(force=True, manual=True)
+    rel = providers.check_github_release(APP_VERSION)
+    return jsonify({
+        "app_version": APP_VERSION,
+        "latest_version": rel.get("latest", APP_VERSION),
+        "update_available": bool(rel.get("update_available")),
+        "release_url": rel.get("url", ""),
+        "ytdlp_version": ytdlp_manager.known_version(),
+        "ytdlp_status": yt_status,
+        "ok": bool(rel.get("ok")),
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -1152,19 +1292,21 @@ def kill_tree(proc, grace=3.0):
 # A stream ends with __DONE__:done | error | cancelled.
 # ---------------------------------------------------------------------------
 class Download:
-    def __init__(self, stream_id, url, fmt, output_path, is_spotify):
+    def __init__(self, stream_id, url, fmt, output_path, engine="yt-dlp"):
         self.id = stream_id
         self.url = url
         self.fmt = fmt
         self.output_path = output_path
-        self.is_spotify = is_spotify
+        self.engine = engine            # "yt-dlp" | "deezer" | "yandex" | "yandex_cross"
+        self.is_spotify = engine == "deezer"
         self.events = queue.Queue()
         self.state = "queued"           # queued | running | done | error | cancelled
         self.cancelled = False
         self.proc = None
         self.temp_dir = os.path.join(TEMP_DIR, f"run-{stream_id}")
         self.entry = {"id": stream_id, "url": url, "format": fmt, "status": "queued", "filename": ""}
-        self.log = remember_log(DownloadLog(stream_id, url, fmt, "deezer" if is_spotify else "yt-dlp"))
+        log_src = "yandex" if engine in ("yandex", "yandex_cross") else engine
+        self.log = remember_log(DownloadLog(stream_id, url, fmt, log_src))
         self._counted = True            # begin_download() was called for it
 
     def emit(self, event):
@@ -1279,6 +1421,7 @@ def download():
     data = request.json
     url = data.get("url", "").strip()
     fmt = data.get("format", "mp3_320")
+    prefer_lossless = bool(data.get("prefer_lossless", False))
     output_path = data.get("output_path") or load_config().get("output_path", DEFAULT_FOLDER)
     output_path = os.path.expanduser(output_path)
     if url:
@@ -1289,14 +1432,22 @@ def download():
 
     if not isinstance(fmt, str) or fmt not in FORMATS:
         return jsonify({"error": tr("api.unknown_format")}), 400
-    is_spotify = spotify_link(url)
-    if is_spotify:
+
+    engine = choose_engine(url, prefer_lossless=prefer_lossless)
+    if engine == "needs_account":
+        return jsonify({"error": tr("api.connect_first")}), 400
+    if engine == "deezer":
         if fmt not in SPOTIFY_FORMATS:
             return jsonify({"error": tr("api.spotify_formats")}), 400
         if not find_gofi():
             return jsonify({"error": tr("api.no_gofi")}), 503
         if not deezer_arl:
             return jsonify({"error": tr("api.connect_first")}), 400
+    elif engine in ("yandex", "yandex_cross"):
+        if fmt in VIDEO_FORMATS:
+            return jsonify({"error": tr("api.youtube_only")}), 400
+        if not yandex_token:
+            return jsonify({"error": tr("api.connect_yandex")}), 400
     elif fmt in VIDEO_FORMATS and not youtube_video_link(url):
         return jsonify({"error": tr("api.youtube_only")}), 400
 
@@ -1304,7 +1455,7 @@ def download():
     # between now and when the worker picks the binary for it
     ytdlp_manager.begin_download()
     stream_id = next(_stream_ids)
-    item = Download(stream_id, url, fmt, output_path, is_spotify)
+    item = Download(stream_id, url, fmt, output_path, engine)
     active_streams[stream_id] = item.events
     history.insert(0, item.entry)
     if len(history) > 10:
@@ -1319,9 +1470,11 @@ def probe():
     data = request.get_json(silent=True) or {}
     url = data.get("url", "")
     url = url.strip() if isinstance(url, str) else ""
-    # Spotify goes through Deezer, which has its own fixed qualities
+    # Links handled by lossless providers have their own fixed qualities
     host = _link_host(url) if url and len(url) <= 2048 else None
-    if not host or not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}", host, re.I) or spotify_link(url):
+    skip = (spotify_link(url) or providers.yandex_link(url)
+            or providers.apple_music_link(url) or providers.deezer_link(url))
+    if not host or not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}", host, re.I) or skip:
         return jsonify({"formats": None, "best": None, "source": None})
     return jsonify(cached_probe(url))
 
@@ -1348,6 +1501,53 @@ def run_download(item):
 
     try:
         os.makedirs(item.temp_dir, exist_ok=True)
+        if item.engine in ("yandex", "yandex_cross"):
+            cross_meta = None
+            if item.engine == "yandex_cross":
+                send({"type": "status", "message": tr("st.resolving")})
+                if spotify_link(item.url):
+                    cross_meta = providers.resolve_spotify_metadata(item.url)
+                elif providers.apple_music_link(item.url):
+                    cross_meta = providers.resolve_apple_music_metadata(item.url)
+                elif providers.deezer_link(item.url):
+                    cross_meta = providers.resolve_deezer_public_metadata(item.url)
+                else:
+                    r = subprocess.run(probe_command(item.url), capture_output=True, timeout=PROBE_TIMEOUT,
+                                       stdin=subprocess.DEVNULL, **child_popen_kwargs())
+                    info = json.loads(r.stdout.decode("utf-8", errors="replace")) if r.returncode == 0 else {}
+                    first = _first_entry(info) or {}
+                    artist, title, dur = providers.parse_youtube_title(first)
+                    if not title:
+                        raise RuntimeError("could not read youtube track metadata")
+                    cross_meta = {"kind": "track", "title": title,
+                                  "tracks": [{"artist": artist, "title": title, "album": "", "duration": dur, "position": 1}]}
+
+            def emit_ya(event):
+                if event.get("type") == "track":
+                    log.track(event)
+                    return
+                if event.get("type") == "error" and event.get("code") == "ya.connect":
+                    global yandex_token
+                    yandex_token = ""
+                send(event)
+
+            ok = providers.download_via_yandex(
+                token=yandex_token,
+                url=item.url,
+                fmt=item.fmt,
+                output_dir=os.path.abspath(item.output_path),
+                ffmpeg_bin=find_ffmpeg(),
+                emit=emit_ya,
+                is_cancelled=lambda: item.cancelled,
+                log_line=log.line,
+                cross_meta=cross_meta,
+                tr_fn=tr,
+            )
+            if item.cancelled:
+                raise _Cancelled()
+            status = "done" if ok else "error"
+            return
+
         gofi = find_gofi() if item.is_spotify else None
         if item.is_spotify:
             if not gofi:
@@ -1683,7 +1883,7 @@ def write_clipboard_text(text, platform=None, run=subprocess.run):
 # show as black squares. The native window is clipped to a rounded rectangle
 # instead (SetWindowRgn works in physical pixels, hence the DPI math).
 # ---------------------------------------------------------------------------
-WINDOW_RADIUS = 64
+WINDOW_RADIUS = 36
 
 
 def round_region_params(width_px, height_px, dpi=96):
@@ -1805,6 +2005,127 @@ class Api:
     def open_url(self, url):
         if url.startswith(("http://", "https://")):
             _open_external(url)
+
+    def login_yandex(self):
+        """Open a native pywebview window on Yandex OAuth (QR login supported) and capture the token."""
+        global yandex_token, yandex_account
+        done = threading.Event()
+        result = {"ok": False, "cancelled": True}
+        win = webview.create_window(
+            "Яндекс Музыка",
+            providers.YANDEX_OAUTH_URL,
+            width=460,
+            height=640,
+            resizable=True,
+        )
+
+        def grab_from_url(raw_url):
+            if not raw_url:
+                return None
+            for part in (urlsplit(raw_url).fragment, urlsplit(raw_url).query):
+                m = re.search(r"(?:^|&)access_token=([^&]+)", part or "")
+                if m:
+                    return m.group(1)
+            return None
+
+        def on_closed():
+            done.set()
+
+        win.events.closed += on_closed
+
+        def poll():
+            while not done.is_set():
+                try:
+                    cur = win.get_current_url() or ""
+                except Exception:
+                    break
+                tok = grab_from_url(cur)
+                if tok:
+                    info = providers.verify_yandex_token(tok)
+                    if info.get("ok"):
+                        global yandex_token, yandex_account
+                        yandex_token = tok
+                        yandex_account = {"has_plus": bool(info.get("has_plus")), "login": info.get("login", "")}
+                        providers.keychain_set("yandex_token", yandex_token)
+                        result.update({"ok": True, "cancelled": False, **yandex_account})
+                    else:
+                        result.update({"ok": False, "cancelled": False, "error": tr("api.token_invalid")})
+                    done.set()
+                    try:
+                        win.destroy()
+                    except Exception:
+                        pass
+                    return
+                time.sleep(0.3)
+
+        threading.Thread(target=poll, daemon=True, name="wax-ya-auth").start()
+        done.wait(timeout=300)
+        return result
+
+    def login_deezer(self):
+        """Open a native pywebview window on deezer.com/login and read the HttpOnly arl cookie on macOS."""
+        global deezer_arl
+        done = threading.Event()
+        result = {"ok": False, "cancelled": True}
+        win = webview.create_window(
+            "Deezer",
+            providers.DEEZER_LOGIN_URL,
+            width=480,
+            height=660,
+            resizable=True,
+        )
+
+        def on_closed():
+            done.set()
+
+        win.events.closed += on_closed
+
+        def read_macos_arl():
+            if sys.platform != "darwin":
+                return ""
+            found = {"arl": ""}
+            ev = threading.Event()
+            try:
+                wk = getattr(win.native, "webview", None)
+                if wk is None:
+                    return ""
+                store = wk.configuration().websiteDataStore().httpCookieStore()
+
+                def cb(cookies):
+                    try:
+                        for c in (cookies or []):
+                            if str(c.name()) == "arl" and len(str(c.value())) == 192:
+                                found["arl"] = str(c.value())
+                                break
+                    finally:
+                        ev.set()
+
+                from PyObjCTools import AppHelper
+                AppHelper.callAfter(lambda: store.getAllCookies_(cb))
+                ev.wait(timeout=2.0)
+            except Exception:
+                return ""
+            return found["arl"]
+
+        def poll():
+            while not done.is_set():
+                arl = read_macos_arl()
+                if len(arl) == 192:
+                    global deezer_arl
+                    deezer_arl = arl
+                    providers.keychain_set("deezer_arl", deezer_arl)
+                    result.update({"ok": True, "cancelled": False})
+                    done.set()
+                    try:
+                        win.destroy()
+                    except Exception:
+                        pass
+                    return
+                time.sleep(0.7)
+
+        threading.Thread(target=poll, daemon=True, name="wax-dz-auth").start()
+        done.wait(timeout=300)
+        return result
 
     def platform(self):
         """'darwin' | 'win32' | 'linux' — the UI draws its window controls to match."""
@@ -1985,6 +2306,7 @@ def _install_menu_bar(api):
 
 
 def main():
+    load_saved_sessions()
     # A second launch does not start another server — it just shows a window on
     # the one that is already running.
     if not _port_in_use():
