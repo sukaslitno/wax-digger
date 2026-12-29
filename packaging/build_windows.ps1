@@ -35,6 +35,9 @@ Invoke-Checked {
     --add-data "ytdlp-gui\templates;templates" `
     --add-data "vendor\gofi\LICENSE;licenses\gofi" `
     --collect-all webview `
+    --collect-submodules yandex_music `
+    --collect-submodules cryptography `
+    --hidden-import providers `
     @binArgs `
     ytdlp-gui\app.py
 }

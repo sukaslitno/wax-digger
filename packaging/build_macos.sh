@@ -1,15 +1,22 @@
 #!/bin/bash
 # build_macos.sh — build "Wax Digger.app" and package it into WaxDigger.dmg.
-# Run on macOS with: pip install pyinstaller pillow flask pywebview
+# Run on macOS with: pip install pyinstaller pillow flask pywebview "yandex-music[crypto]"
 set -e
 
 cd "$(dirname "$0")/.."   # repo root
 APP="Wax Digger"
 
-python3 packaging/fetch_binaries.py
+if [ ! -x packaging/bin/yt-dlp ] || [ ! -x packaging/bin/ffmpeg ]; then
+  python3 packaging/fetch_binaries.py
+fi
 python3 packaging/make_icons.py
 mkdir -p packaging/bin
-(cd vendor/gofi && go build -o ../../packaging/bin/wax-gofi ./cmd/wax-gofi)
+if command -v go >/dev/null 2>&1; then
+  (cd vendor/gofi && go build -o ../../packaging/bin/wax-gofi ./cmd/wax-gofi)
+elif [ ! -x packaging/bin/wax-gofi ]; then
+  echo "error: go is not installed and packaging/bin/wax-gofi is missing" >&2
+  exit 1
+fi
 
 # Keep separately archived releases in dist when producing a fresh build.
 rm -rf build "dist/$APP" "dist/$APP.app" "dist/dmg" "dist/WaxDigger.dmg"
@@ -27,6 +34,9 @@ pyinstaller --noconfirm --windowed --name "$APP" \
   --add-data "packaging/app_icon.png:." \
   --add-data "vendor/gofi/LICENSE:licenses/gofi" \
   --collect-all webview \
+  --collect-submodules yandex_music \
+  --collect-submodules cryptography \
+  --hidden-import providers \
   "${BIN_ARGS[@]}" \
   ytdlp-gui/app.py
 

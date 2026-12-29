@@ -30,6 +30,7 @@
   --edge-yellow-hover: #ABBE58;
   --edge-red: #822526;
   --glow-done: #CCE168;
+  --modal-r: 36px;
 }
 
 html, body {
@@ -41,11 +42,11 @@ html, body {
 
 .modal {
   width: 600px; height: 100%;
-  border-radius: 64px;
+  border-radius: var(--modal-r);
   background: #000;
   position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 32px; padding: 32px;
+  gap: 20px; padding: 26px 28px;
   font: 400 16px/normal 'DM Mono', 'WAX Cyrillic', ui-monospace, monospace;
   letter-spacing: -0.06em; color: #fff;
   -webkit-font-smoothing: antialiased;
@@ -53,23 +54,42 @@ html, body {
 
 .logo { width: 268px; height: 100px; flex-shrink: 0; -webkit-user-drag: none; }
 
-.ic24 { display: inline-flex; width: 24px; height: 24px; flex-shrink: 0; }
+.ic24 { display: inline-flex; width: 24px; height: 24px; flex-shrink: 0; align-items: center; justify-content: center; }
 .ic24 svg { width: 24px; height: 24px; display: block; }
 
-.modal__corner {
-  position: absolute; top: 32px; right: 32px;
-  width: 24px; height: 24px; z-index: 20;
-  border: 0; background: none; padding: 0; cursor: pointer; color: #fff;
-  opacity: .48; transition: opacity .15s ease;
+.modal__corners {
+  position: absolute; top: 22px; right: 24px; z-index: 20;
+  display: flex; align-items: center; gap: 12px;
 }
-.modal__corner:hover { opacity: 1; }
+.modal__corner {
+  position: relative;
+  width: 24px; height: 24px;
+  border: 0; background: none; padding: 0; cursor: pointer; color: #fff;
+  opacity: .52; transition: opacity .15s ease, color .2s ease;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.modal__corner:hover, .modal__corner:focus-visible { opacity: 1; outline: none; }
 .modal__corner--close { opacity: 1; }
+.modal__corner--attn { opacity: 1; color: var(--attn, var(--yellow)); }
+.modal__corner--attn::before {
+  content: ""; position: absolute; inset: -10px; border-radius: 50%; z-index: -1;
+  background: radial-gradient(circle, var(--attn, var(--yellow)) 0%, transparent 70%);
+  opacity: .38;
+  animation: attnPulse 2s ease-in-out infinite;
+}
+@keyframes attnPulse { 0%, 100% { opacity: .28; transform: scale(.94); } 50% { opacity: .52; transform: scale(1.08); } }
+.corner-dot {
+  position: absolute; top: -1px; right: -2px;
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--yellow);
+}
+.corner-dot--err { background: var(--red); }
 
 /* ===== button-large ===== */
 .btn {
   position: relative; isolation: isolate; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center;
-  gap: 6px; height: 64px; padding: 2px 24px;
+  gap: 6px; height: 64px; padding: 2px 22px;
   border: 0; border-radius: 999px; background: transparent;
   font: 400 16px/normal 'DM Mono', 'WAX Cyrillic', ui-monospace, monospace;
   letter-spacing: -0.06em; cursor: pointer; white-space: nowrap;
@@ -100,9 +120,11 @@ html, body {
 /* ===== input ===== */
 .input {
   position: relative; isolation: isolate; overflow: hidden;
-  display: flex; align-items: center; gap: 16px;
+  display: flex; align-items: center; gap: 10px;
   height: 64px; padding: 8px 8px 8px 16px; border-radius: 999px;
+  width: 100%;
 }
+.input[data-branded="true"] { padding-left: 8px; }
 .input::before {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
   background: radial-gradient(ellipse 72.9% 50% at 50% 50%, #000 0%, var(--edge-white) 100%);
@@ -116,17 +138,17 @@ html, body {
   -webkit-user-select: text; user-select: text;
 }
 .input input::placeholder { color: rgba(255, 255, 255, .48); }
-.input__chip { height: 48px; }
+.input__chip { height: 48px; padding: 2px 16px; }
 /* clears the link field; shown only while it holds something */
 .input__clear {
-  display: inline-flex; flex-shrink: 0; margin-right: -4px;
+  display: inline-flex; flex-shrink: 0; margin-right: -2px;
   border: 0; background: none; padding: 0; cursor: pointer; color: #fff;
   opacity: .48; transition: opacity .15s ease;
 }
 .input__clear:hover, .input__clear:focus-visible { opacity: 1; }
 .input__clear:focus-visible { outline: none; }
 /* two chips side by side keep the 4px gap of buttons in a row (folder, info) */
-.input__chip--lead { margin-right: -12px; }
+.input__chip--lead { margin-right: -6px; }
 
 .input[data-state="error"]::before {
   background: radial-gradient(ellipse 50% 50% at 50% 50%, #000 0%, var(--red) 100%);
@@ -137,15 +159,50 @@ html, body {
 .input[data-state="error"] .input__clear { color: var(--red); }
 .input[data-state="error"] .input__chip { opacity: .24; pointer-events: none; }
 
+/* ===== Borderless circular service badges (Wax radial-gradient surface, zero borders) ===== */
+.svc-logo {
+  position: relative; isolation: isolate; overflow: hidden;
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #000;
+}
+.svc-logo::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: radial-gradient(ellipse 72.9% 50% at 50% 50%, #000 0%, var(--edge, #6A6A6A) 100%);
+  opacity: .55;
+}
+.svc-logo--ya { --edge: #8C731A; }
+.svc-logo--ya svg { width: 32px; height: 32px; display: block; }
+.svc-logo--dz { --edge: #6E2FB3; }
+.svc-logo--dz svg { width: 24px; height: 24px; display: block; fill: #A238FF; }
+.svc-logo--sp { --edge: #157A39; }
+.svc-logo--sp svg { width: 23px; height: 23px; display: block; }
+.svc-logo--am { --edge: #961B2A; }
+.svc-logo--am svg { width: 22px; height: 22px; display: block; }
+.svc-logo--yt { --edge: #8F1B1B; }
+.svc-logo--yt svg { width: 24px; height: 24px; display: block; }
+.svc-logo--bc { --edge: #146A82; }
+.svc-logo--bc svg { width: 22px; height: 22px; display: block; }
+.svc-logo--sc { --edge: #943606; }
+.svc-logo--sc svg { width: 24px; height: 24px; display: block; }
+
 /* ===== layout ===== */
-.stack { display: flex; flex-direction: column; gap: 12px; width: 536px; }
-.row   { display: flex; gap: 4px; width: 536px; }
+.stack { display: flex; flex-direction: column; gap: 8px; width: 544px; }
+.row   { display: flex; gap: 4px; width: 544px; }
 .row--info { gap: 4px; }
-.status-text { width: 536px; color: rgba(255,255,255,.7); font-size: 13px; line-height: 18px; text-align: center; overflow-wrap: anywhere; }
+.status-text { width: 544px; color: rgba(255,255,255,.72); font-size: 13px; line-height: 18px; text-align: center; overflow-wrap: anywhere; }
 .status-text[data-error="true"] { color: var(--red); }
 .status-text[data-clip="true"] { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#urlInput { width: 536px; }
-#folderInput, #deezerInput { flex: 1; min-width: 1px; }
+.status-link {
+  border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit;
+  color: var(--yellow); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.status-link--ya { color: #FFEE00; }
+.status-link--dz { color: #C48BFF; }
+.status-link--muted { color: #fff; opacity: .82; }
+.status-link:hover { opacity: 1; }
+#urlInput, #folderRow { width: 544px; }
+#manualInput { flex: 1; min-width: 1px; }
 
 /* ===== progress overlay ===== */
 .progress { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
@@ -156,7 +213,7 @@ html, body {
   stroke-dashoffset: calc(100 - var(--p, 0));
 }
 .progress__glow {
-  position: absolute; inset: 0; border-radius: 64px; opacity: 0;
+  position: absolute; inset: 0; border-radius: var(--modal-r); opacity: 0;
   background: radial-gradient(ellipse 50% 50% at 50% 50%, #000 0%, var(--glow-done) 100%);
   transition: opacity .3s ease;
 }
@@ -168,8 +225,54 @@ html, body {
 }
 .progress[data-state="error"] path { stroke: none; }
 
+/* ===== accounts screen (2-column compact service pills) ===== */
+.svc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 544px; }
+.svc-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; gap: 8px;
+  height: 64px; padding: 8px; border-radius: 999px;
+}
+.svc-card::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: radial-gradient(ellipse 72.9% 50% at 50% 50%, #000 0%, var(--edge-white) 100%);
+  opacity: .16;
+}
+.svc-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.svc-name { font-size: 15px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.svc-sub  { font-size: 12px; color: rgba(255,255,255,.48); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.svc-sub--on  { color: rgba(217,239,113,.86); }
+.svc-sub--err { color: var(--red); }
+.svc-action { width: 48px; height: 48px; padding: 0; border-radius: 50%; flex-shrink: 0; }
+.svc-action svg { width: 20px; height: 20px; display: block; }
+
+.prio-card, .upd-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: flex; align-items: center; gap: 10px;
+  height: 64px; padding: 8px 8px 8px 18px; border-radius: 999px; width: 544px;
+}
+.prio-card::before, .upd-card::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit;
+  background: radial-gradient(ellipse 72.9% 50% at 50% 50%, #000 0%, var(--edge-white) 100%);
+  opacity: .16;
+}
+.prio-meta, .upd-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.prio-name, .upd-name { font-size: 14px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prio-sub,  .upd-sub  { font-size: 12px; color: rgba(255,255,255,.48); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.upd-sub--ok { color: rgba(217,239,113,.86); }
+.upd-chips { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.upd-spin svg { animation: updSpin .8s linear infinite; }
+@keyframes updSpin { to { transform: rotate(360deg); } }
+
+.acct-note { width: 544px; text-align: center; font-size: 12px; color: rgba(255,255,255,.55); }
+.acct-foot { width: 544px; text-align: center; font-size: 12px; color: rgba(255,255,255,.42); }
+.acct-foot button {
+  border: 0; background: none; padding: 0; margin-left: 6px; font: inherit; letter-spacing: inherit;
+  color: rgba(255,255,255,.68); cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.acct-foot button:hover { color: #fff; }
+
 /* ===== info screen ===== */
-.info__text { display: flex; flex-direction: column; gap: 12px; width: 536px; text-align: center; }
+.info__text { display: flex; flex-direction: column; gap: 8px; width: 544px; text-align: center; }
 .info__text p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .info__made { font-size: 14px; opacity: .24; }
 
@@ -177,15 +280,15 @@ html, body {
 .status-text[data-more="true"] { display: flex; justify-content: center; cursor: pointer; }
 .status-text[data-more="true"] span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status-text[data-more="true"] span:last-child { flex-shrink: 0; white-space: pre; }
-.details { display: flex; flex-direction: column; gap: 12px; width: 536px; flex: 1; min-height: 0; }
+.details { display: flex; flex-direction: column; gap: 10px; width: 544px; flex: 1; min-height: 0; }
 .details__summary { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
 .details__scroll {
   flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none;
-  display: flex; flex-direction: column; gap: 12px;
+  display: flex; flex-direction: column; gap: 10px;
   -webkit-user-select: text; user-select: text;
 }
 .details__scroll::-webkit-scrollbar { display: none; }
-.details__tracks { display: flex; flex-direction: column; gap: 12px; }
+.details__tracks { display: flex; flex-direction: column; gap: 10px; }
 .details__tracks:empty { display: none; }
 .details__track p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .details__reason, .details__log { font-size: 14px; opacity: .48; }
@@ -194,14 +297,14 @@ html, body {
 /* ===== window controls (frameless window has no titlebar) ===== */
 .wintools { position: absolute; top: 0; left: 0; right: 0; height: 48px; z-index: 15; }
 .wintools__bar {
-  position: absolute; top: 20px; z-index: 16;
+  position: absolute; top: 18px; z-index: 16;
   display: flex; align-items: center;
 }
 .wintools__btn { border: 0; background: none; padding: 0; cursor: pointer; display: flex; }
 .wintools__dot, .wintools__ic { display: none; }
 
 /* macOS: traffic lights, glyphs appear on hovering the group — as in the system */
-.wintools[data-os="mac"] .wintools__bar { left: 24px; gap: 8px; }
+.wintools[data-os="mac"] .wintools__bar { left: 20px; gap: 8px; }
 .wintools[data-os="mac"] .wintools__dot {
   display: flex; width: 12px; height: 12px; border-radius: 50%;
   align-items: center; justify-content: center;
@@ -215,15 +318,15 @@ html, body {
 .wintools__bar:hover .wintools__dot svg { opacity: 1; }
 
 /* Windows / Linux: [minimize][close] on the right, DS icon style */
-.wintools[data-os="win"] .wintools__bar { right: 24px; gap: 4px; flex-direction: row-reverse; }
+.wintools[data-os="win"] .wintools__bar { right: 20px; gap: 4px; flex-direction: row-reverse; }
 .wintools[data-os="win"] .wintools__ic { display: inline-flex; }
 .wintools__ic { color: #fff; opacity: .48; transition: opacity .15s ease, color .15s ease; }
 .wintools__btn:hover .wintools__ic { opacity: 1; }
 .wintools__btn--close:hover .wintools__ic { color: var(--red); }
 
-/* Windows has close/minimize in the top right, where the (i)/(x) corner is:
-   the corner takes the free top left instead, level with them */
-.modal[data-os="win"] .modal__corner { top: 20px; right: auto; left: 24px; }
+/* Windows has close/minimize in the top right, where the corners are:
+   the corners take the free top left instead, level with them */
+.modal[data-os="win"] .modal__corners { top: 18px; right: auto; left: 20px; flex-direction: row-reverse; }
 
 [hidden] { display: none !important; }
 .locked { pointer-events: none; }
@@ -235,7 +338,7 @@ html, body {
   <div class="progress" id="progress" hidden style="--p: 0">
     <svg viewBox="0 0 600 432" preserveAspectRatio="none" aria-hidden="true">
       <path pathLength="100"
-        d="M350 3 H536 A61 61 0 0 1 597 64 V368 A61 61 0 0 1 536 429 H64 A61 61 0 0 1 3 368 V64 A61 61 0 0 1 64 3 H360"/>
+        d="M350 3 H564 A33 33 0 0 1 597 36 V396 A33 33 0 0 1 564 429 H36 A33 33 0 0 1 3 396 V36 A33 33 0 0 1 36 3 H360"/>
     </svg>
     <div class="progress__glow"></div>
   </div>
@@ -244,13 +347,8 @@ html, body {
 
   <!-- ===== main screen ===== -->
   <div class="stack" id="mainScreen">
-    <label class="input" id="urlInput" data-state="default">
-      <span class="ic24 input__icon">
-        <svg viewBox="0 0 24 24" fill="none">
-          <path fill-rule="evenodd" clip-rule="evenodd" d="M2.27701 7.93404C1.35549 8.85538 0.720348 10.0238 0.448271 11.2981C0.176194 12.5725 0.27881 13.8984 0.743733 15.1158C1.20866 16.3331 2.01601 17.3899 3.06832 18.1584C4.12064 18.927 5.37293 19.3746 6.67401 19.447C6.87266 19.458 7.06754 19.3897 7.21579 19.257C7.36404 19.1243 7.45351 18.9382 7.46451 18.7395C7.47552 18.5409 7.40716 18.346 7.27448 18.1978C7.1418 18.0495 6.95566 17.96 6.75701 17.949C5.74516 17.8926 4.77128 17.5445 3.9529 16.9467C3.13453 16.349 2.50665 15.5272 2.14505 14.5804C1.78345 13.6337 1.70359 12.6026 1.91509 11.6115C2.1266 10.6204 2.62044 9.71167 3.33701 8.99504L6.16601 6.16604C7.15063 5.18142 8.48605 4.62827 9.87851 4.62827C11.271 4.62827 12.6064 5.18142 13.591 6.16604C14.5756 7.15066 15.1288 8.48608 15.1288 9.87854C15.1288 11.271 14.5756 12.6064 13.591 13.591L12.176 15.005C12.1044 15.0743 12.0473 15.157 12.0081 15.2486C11.9688 15.3401 11.9481 15.4385 11.9473 15.5381C11.9465 15.6377 11.9655 15.7364 12.0033 15.8286C12.041 15.9207 12.0968 16.0044 12.1672 16.0748C12.2377 16.1452 12.3214 16.2009 12.4136 16.2385C12.5058 16.2762 12.6046 16.2951 12.7042 16.2942C12.8038 16.2933 12.9022 16.2726 12.9936 16.2332C13.0851 16.1939 13.1679 16.1367 13.237 16.065L14.651 14.652C15.9169 13.3862 16.6281 11.6693 16.6281 9.87904C16.6281 8.08882 15.9169 6.37192 14.651 5.10604C13.3851 3.84016 11.6682 3.129 9.87801 3.129C8.08779 3.129 6.37089 3.84016 5.10501 5.10604L2.27701 7.93404Z" fill="currentColor"/>
-          <path opacity="0.5" d="M10.409 17.834C9.92141 17.3464 9.53465 16.7677 9.27078 16.1307C9.00691 15.4937 8.8711 14.8109 8.8711 14.1215C8.8711 13.432 9.00691 12.7492 9.27078 12.1122C9.53465 11.4753 9.92141 10.8965 10.409 10.409L11.823 8.99496C11.8967 8.9263 11.9558 8.8435 11.9968 8.7515C12.0377 8.6595 12.0598 8.56019 12.0616 8.45948C12.0633 8.35878 12.0448 8.25875 12.0071 8.16536C11.9694 8.07197 11.9132 7.98714 11.842 7.91592C11.7708 7.8447 11.686 7.78856 11.5926 7.75084C11.4992 7.71312 11.3992 7.69459 11.2985 7.69637C11.1977 7.69815 11.0984 7.72019 11.0064 7.76118C10.9144 7.80217 10.8316 7.86127 10.763 7.93496L9.34698 9.34696C8.0811 10.6128 7.36993 12.3297 7.36993 14.12C7.36993 15.9102 8.0811 17.6271 9.34698 18.893C10.6129 20.1588 12.3298 20.87 14.12 20.87C15.9102 20.87 17.6271 20.1588 18.893 18.893L21.722 16.065C22.6435 15.1436 23.2787 13.9751 23.5507 12.7006C23.8228 11.4262 23.7201 10.1002 23.255 8.88281C22.79 7.66543 21.9825 6.6087 20.93 5.84019C19.8776 5.07169 18.6251 4.62427 17.324 4.55196C17.2256 4.54651 17.1271 4.56049 17.0342 4.59309C16.9412 4.6257 16.8556 4.6763 16.7822 4.74199C16.634 4.87467 16.5445 5.06081 16.5335 5.25946C16.5225 5.45811 16.5908 5.65299 16.7235 5.80124C16.8562 5.94949 17.0423 6.03895 17.241 6.04996C18.2528 6.10642 19.2267 6.45452 20.0451 7.05227C20.8635 7.65001 21.4913 8.47183 21.8529 9.41855C22.2145 10.3653 22.2944 11.3964 22.0829 12.3875C21.8714 13.3786 21.3775 14.2873 20.661 15.004L17.832 17.833C16.8474 18.8173 15.5122 19.3703 14.12 19.3703C12.7277 19.3703 11.3925 18.8173 10.408 17.833" fill="currentColor"/>
-        </svg>
-      </span>
+    <label class="input" id="urlInput" data-state="default" data-branded="false">
+      <span class="ic24 input__icon" id="urlIcon" aria-hidden="true"></span>
       <input id="url" type="text" data-i18n-placeholder="url.placeholder" autocomplete="off" spellcheck="false">
       <button type="button" class="input__clear" id="urlClear" data-i18n-aria="aria.clear" hidden>
         <span class="ic24">
@@ -264,29 +362,63 @@ html, body {
       <button type="button" class="btn btn--white input__chip" id="fmtChip"></button>
     </label>
 
-    <div class="row" id="folderRow" hidden>
-      <label class="input" id="folderInput">
-        <span class="ic24 input__icon">
-          <svg viewBox="0 0 24 24" fill="none">
-            <path opacity="0.5" d="M17.9999 10H12.9999" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-            <path opacity="0.5" d="M9.99994 3H16.4999C16.9639 3 17.1969 3 17.3919 3.026C18.0464 3.11232 18.6542 3.41211 19.121 3.87893C19.5878 4.34574 19.8876 4.9535 19.9739 5.608C19.9999 5.803 19.9999 6.036 19.9999 6.5" stroke="currentColor" stroke-width="1.5"/>
-            <path d="M2 6.95C2 6.067 2 5.626 2.07 5.258C2.21922 4.46784 2.60314 3.741 3.17165 3.17231C3.74017 2.60361 4.46689 2.21947 5.257 2.07C5.626 2 6.068 2 6.95 2C7.336 2 7.53 2 7.716 2.017C8.51705 2.09223 9.27679 2.40728 9.896 2.921C10.04 3.04 10.176 3.176 10.45 3.45L11 4C11.816 4.816 12.224 5.224 12.712 5.495C12.9802 5.64449 13.2648 5.7626 13.56 5.847C14.098 6 14.675 6 15.828 6H16.202C18.834 6 20.151 6 21.006 6.77C21.0853 6.84 21.16 6.91467 21.23 6.994C22 7.849 22 9.166 22 11.798V14C22 17.771 22 19.657 20.828 20.828C19.656 21.999 17.771 22 14 22H10C6.229 22 4.343 22 3.172 20.828C2.001 19.656 2 17.771 2 14V6.95Z" stroke="currentColor" stroke-width="1.5"/>
-          </svg>
-        </span>
-        <input id="folder" type="text" data-i18n-placeholder="folder.placeholder" autocomplete="off" spellcheck="false">
-      </label>
-      <button type="button" class="btn btn--white" id="browseBtn" data-i18n="browse"></button>
-    </div>
-    <div class="row" id="deezerRow" hidden>
-      <label class="input" id="deezerInput">
-        <input id="deezerArl" type="password" data-i18n-placeholder="deezer.arl" data-i18n-aria="deezer.arl" autocomplete="off" spellcheck="false">
-      </label>
-      <button type="button" class="btn btn--white" id="connectDeezer" data-i18n="connect"></button>
-    </div>
+    <label class="input" id="folderRow" hidden>
+      <span class="ic24 input__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path opacity="0.5" d="M17.9999 10H12.9999" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path opacity="0.5" d="M9.99994 3H16.4999C16.9639 3 17.1969 3 17.3919 3.026C18.0464 3.11232 18.6542 3.41211 19.121 3.87893C19.5878 4.34574 19.8876 4.9535 19.9739 5.608C19.9999 5.803 19.9999 6.036 19.9999 6.5" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M2 6.95C2 6.067 2 5.626 2.07 5.258C2.21922 4.46784 2.60314 3.741 3.17165 3.17231C3.74017 2.60361 4.46689 2.21947 5.257 2.07C5.626 2 6.068 2 6.95 2C7.336 2 7.53 2 7.716 2.017C8.51705 2.09223 9.27679 2.40728 9.896 2.921C10.04 3.04 10.176 3.176 10.45 3.45L11 4C11.816 4.816 12.224 5.224 12.712 5.495C12.9802 5.64449 13.2648 5.7626 13.56 5.847C14.098 6 14.675 6 15.828 6H16.202C18.834 6 20.151 6 21.006 6.77C21.0853 6.84 21.16 6.91467 21.23 6.994C22 7.849 22 9.166 22 11.798V14C22 17.771 22 19.657 20.828 20.828C19.656 21.999 17.771 22 14 22H10C6.229 22 4.343 22 3.172 20.828C2.001 19.656 2 17.771 2 14V6.95Z" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </span>
+      <input id="folder" type="text" data-i18n-placeholder="folder.placeholder" autocomplete="off" spellcheck="false">
+      <button type="button" class="btn btn--white input__chip" id="browseBtn" data-i18n="browse"></button>
+    </label>
   </div>
 
   <button type="button" class="btn btn--yellow btn--full" id="actionBtn" hidden></button>
   <p class="status-text" id="downloadStatus" role="status" aria-live="polite" hidden><span id="statusMsg"></span><span id="statusMore"></span></p>
+
+  <!-- ===== accounts screen (2-column service pills + priority + manual fallback) ===== -->
+  <div class="stack" id="accountsScreen" hidden>
+    <div class="svc-grid">
+      <div class="svc-card">
+        <span class="svc-logo svc-logo--ya" id="yaLogo" aria-hidden="true"></span>
+        <div class="svc-meta">
+          <span class="svc-name" data-i18n="acct.yandex"></span>
+          <span class="svc-sub" id="yaSub"></span>
+        </div>
+        <button type="button" class="btn btn--white svc-action" id="yaAcctBtn"></button>
+      </div>
+      <div class="svc-card">
+        <span class="svc-logo svc-logo--dz" id="dzLogo" aria-hidden="true"></span>
+        <div class="svc-meta">
+          <span class="svc-name" data-i18n="acct.deezer"></span>
+          <span class="svc-sub" id="dzSub"></span>
+        </div>
+        <button type="button" class="btn btn--white svc-action" id="dzAcctBtn"></button>
+      </div>
+    </div>
+
+    <div class="prio-card" id="prioCard" hidden>
+      <div class="prio-meta">
+        <span class="prio-name" data-i18n="acct.prio_title"></span>
+        <span class="prio-sub" data-i18n="acct.prio_sub"></span>
+      </div>
+      <button type="button" class="btn btn--white input__chip" id="prioBtn"></button>
+    </div>
+
+    <p class="acct-note" id="acctSingleNote" hidden></p>
+
+    <div class="row" id="manualRow" hidden>
+      <label class="input" id="manualInput">
+        <input id="manualSecret" type="password" data-i18n-placeholder="acct.manual_placeholder" data-i18n-aria="acct.manual_placeholder" autocomplete="off" spellcheck="false">
+        <button type="button" class="btn btn--white input__chip" id="manualConnect" data-i18n="connect"></button>
+      </label>
+    </div>
+  </div>
+  <p class="acct-foot" id="accountsFoot" hidden>
+    <span data-i18n="acct.foot"></span><button type="button" id="manualToggle" data-i18n="acct.manual_btn"></button>
+  </p>
 
   <!-- ===== details screen: what failed and why, then the raw log ===== -->
   <div class="details" id="detailsScreen" hidden>
@@ -303,7 +435,8 @@ html, body {
     <p data-i18n="info.thanks"></p>
     <p data-i18n="info.links"></p>
   </div>
-  <div class="row row--info" id="infoRow" hidden>
+  <div class="stack" id="infoStack" hidden>
+    <div class="row row--info" id="infoRow">
     <button type="button" class="btn btn--brand" style="--edge:#6880ED" data-link="github" aria-label="GitHub">
       <span class="ic24" style="color:#6880ED">
         <svg viewBox="0 0 24 24" fill="none">
@@ -337,7 +470,24 @@ html, body {
         </svg>
       </span>
     </button>
-    <button type="button" class="btn btn--white btn--brand" id="langBtn" data-i18n-aria="aria.language"></button>
+      <button type="button" class="btn btn--white btn--brand" id="langBtn" data-i18n-aria="aria.language"></button>
+    </div>
+    <div class="upd-card" id="updateCard">
+      <span class="ic24 input__icon" id="updIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M20 12a8 8 0 0 1-13.65 5.65M4 12a8 8 0 0 1 13.65-5.65" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path opacity="0.5" d="M17.5 3.5v3.2h-3.2M6.5 20.5v-3.2h3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+      <div class="upd-meta">
+        <span class="upd-name" data-i18n="upd.title"></span>
+        <span class="upd-sub" id="updSub"></span>
+      </div>
+      <div class="upd-chips">
+        <button type="button" class="btn btn--yellow input__chip" id="autoUpdateBtn"></button>
+        <button type="button" class="btn btn--white input__chip" id="checkUpdateBtn"></button>
+      </div>
+    </div>
   </div>
   <div class="info__made" id="infoMade" hidden></div>
 
@@ -354,15 +504,26 @@ html, body {
     </div>
   </div>
 
-  <button type="button" class="modal__corner" id="cornerBtn">
-    <span class="ic24" id="cornerIcon">
-      <svg viewBox="0 0 24 24" fill="none">
-        <path opacity="0.5" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-width="1.5"/>
-        <path d="M12 17V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        <path d="M12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z" fill="currentColor"/>
-      </svg>
-    </span>
-  </button>
+  <div class="modal__corners">
+    <button type="button" class="modal__corner" id="accountsBtn" data-i18n-aria="aria.accounts">
+      <span class="ic24">
+        <svg viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="8.5" r="3.5" stroke="currentColor" stroke-width="1.5"/>
+          <path opacity="0.5" d="M5 19.5C5.9 16.5 8.6 15 12 15C15.4 15 18.1 16.5 19 19.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="corner-dot" id="accountsDot" hidden></span>
+    </button>
+    <button type="button" class="modal__corner" id="cornerBtn">
+      <span class="ic24" id="cornerIcon">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path opacity="0.5" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M12 17V11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          <path d="M12 7C12.5523 7 13 7.44772 13 8C13 8.55228 12.5523 9 12 9C11.4477 9 11 8.55228 11 8C11 7.44772 11.4477 7 12 7Z" fill="currentColor"/>
+        </svg>
+      </span>
+    </button>
+  </div>
 </div>
 
 <script type="application/json" id="strings">
@@ -373,10 +534,47 @@ html, body {
     "url.placeholder": "paste a track / album / playlist link",
     "folder.placeholder": "output folder",
     "browse": "browse",
-    "deezer.arl": "deezer arl: the arl cookie from deezer.com",
-    "deezer.arl_change": "deezer arl (change session)",
     "connect": "connect",
-    "deezer.added": "deezer session added for this launch",
+    "deezer.added": "deezer connected · saved locally",
+    "yandex.added": "yandex plus connected · saved locally",
+    "yandex.added_free": "yandex connected (no plus · flac unavailable)",
+    "auth.sign_ya": "sign in to yandex",
+    "auth.sign_dz": "sign in to deezer",
+    "auth.or": " or ",
+    "auth.for_flac": " · for flac & 320k",
+    "auth.dz_short": "deezer",
+    "acct.yandex": "yandex",
+    "acct.deezer": "deezer service",
+    "acct.not_conn": "not connected",
+    "acct.ya_plus": "plus · flac",
+    "acct.ya_free": "no plus",
+    "acct.dz_ok": "hifi · lossless",
+    "acct.prio_title": "spotify / apple lookup",
+    "acct.prio_sub": "checks 1st service, then 2nd",
+    "acct.prio_ya": "yandex first",
+    "acct.prio_dz": "deezer first",
+    "acct.single_ya": "spotify & apple music links search via yandex",
+    "acct.single_dz": "spotify links download via deezer",
+    "acct.foot": "tokens stay local in keychain",
+    "acct.manual_btn": "paste token / arl",
+    "acct.manual_placeholder": "yandex token or 192-char deezer arl",
+    "acct.ya_connect_aria": "sign in to yandex music",
+    "acct.ya_disconnect_aria": "disconnect yandex music",
+    "acct.ya_fix_aria": "no yandex plus — sign in again",
+    "acct.dz_connect_aria": "sign in to deezer",
+    "acct.dz_disconnect_aria": "disconnect deezer",
+    "yt.find_flac": "find flac / 320k",
+    "yt.upgraded": "studio track via yandex · flac / 320k",
+    "yt.back": "back to youtube",
+    "upd.title": "updates",
+    "upd.auto_on": "auto: on",
+    "upd.auto_off": "auto: off",
+    "upd.check": "check",
+    "upd.checking": "checking…",
+    "upd.install": "download",
+    "upd.avail": "v{ver} available",
+    "upd.latest": "up to date · v{ver}",
+    "upd.failed": "couldn't check updates",
     "btn.error": "error",
     "btn.wait": "wait",
     "btn.show": "show in folder",
@@ -386,6 +584,7 @@ html, body {
     "btn.grab_video": "grab the tape",
     "st.starting": "starting…",
     "st.connecting": "connecting to deezer…",
+    "st.connecting_ya": "connecting to yandex music…",
     "st.cancelling": "cancelling…",
     "st.saved": "saved",
     "st.cancelled": "cancelled",
@@ -394,7 +593,7 @@ html, body {
     "st.saved_n": "{saved} of {total} saved",
     "st.links_saved": ["{saved} of {n} link saved", "{saved} of {n} links saved"],
     "err.generic": "couldn't grab this one",
-    "drm": "{name} is drm-locked — try bandcamp, youtube or spotify",
+    "drm": "{name} is drm-locked — try yandex, spotify, youtube or bandcamp",
     "q.bandcamp": "bandcamp gives only mp3 128k for free, 320 and flac after purchase",
     "q.mp3": "the source only has mp3 {n}k — saved as is, nothing higher",
     "q.lossy": "the source streams ~{n}k: the ceiling, flac and wav won't add to it",
@@ -411,6 +610,7 @@ html, body {
     "info.thanks": "thanks for using wax! luv y'all <3",
     "info.links": "here u can find other links for my projects:",
     "made": "made by jeneverbes",
+    "aria.accounts": "accounts",
     "aria.info": "info",
     "aria.close": "close",
     "aria.clear": "clear the link",
@@ -424,10 +624,47 @@ html, body {
     "url.placeholder": "ссылка на трек / альбом / плейлист",
     "folder.placeholder": "куда сохранять",
     "browse": "выбрать",
-    "deezer.arl": "deezer arl: cookie arl с deezer.com",
-    "deezer.arl_change": "deezer arl (новая сессия)",
     "connect": "подключить",
-    "deezer.added": "deezer подключён до перезапуска",
+    "deezer.added": "deezer подключён · сохранён локально",
+    "yandex.added": "яндекс плюс подключён · сохранён локально",
+    "yandex.added_free": "яндекс подключён (нет плюса · flac недоступен)",
+    "auth.sign_ya": "войди в яндекс",
+    "auth.sign_dz": "войди в deezer",
+    "auth.or": " или ",
+    "auth.for_flac": " · для flac и 320k",
+    "auth.dz_short": "дизер",
+    "acct.yandex": "яндекс",
+    "acct.deezer": "deezer",
+    "acct.not_conn": "не подключён",
+    "acct.ya_plus": "плюс · flac",
+    "acct.ya_free": "нет плюса",
+    "acct.dz_ok": "hifi · flac",
+    "acct.prio_title": "где искать spotify / apple",
+    "acct.prio_sub": "если трека нет в 1-м, ищу во 2-м",
+    "acct.prio_ya": "сначала яндекс",
+    "acct.prio_dz": "сначала deezer",
+    "acct.single_ya": "ссылки spotify и apple music ищутся через яндекс",
+    "acct.single_dz": "ссылки spotify качаются через deezer",
+    "acct.foot": "токены лежат только в keychain",
+    "acct.manual_btn": "вставить токен / arl",
+    "acct.manual_placeholder": "токен яндекса или 192-символьный arl deezer",
+    "acct.ya_connect_aria": "войти в яндекс музыку",
+    "acct.ya_disconnect_aria": "выйти из яндекс музыки",
+    "acct.ya_fix_aria": "нет подписки плюс — войти заново",
+    "acct.dz_connect_aria": "войти в deezer",
+    "acct.dz_disconnect_aria": "выйти из deezer",
+    "yt.find_flac": "найти flac / 320k",
+    "yt.upgraded": "оригинал в яндексе · flac / 320k",
+    "yt.back": "вернуть youtube",
+    "upd.title": "обновления",
+    "upd.auto_on": "авто: вкл",
+    "upd.auto_off": "авто: выкл",
+    "upd.check": "проверить",
+    "upd.checking": "проверяю…",
+    "upd.install": "скачать",
+    "upd.avail": "доступна v{ver}",
+    "upd.latest": "актуальна · v{ver}",
+    "upd.failed": "не удалось проверить обновы",
     "btn.error": "ошибка",
     "btn.wait": "ждём",
     "btn.show": "показать в папке",
@@ -437,6 +674,7 @@ html, body {
     "btn.grab_video": "хватай видос",
     "st.starting": "погнали…",
     "st.connecting": "стучусь в deezer…",
+    "st.connecting_ya": "стучусь в яндекс музыку…",
     "st.cancelling": "отменяю…",
     "st.saved": "готово",
     "st.cancelled": "отменено",
@@ -445,7 +683,7 @@ html, body {
     "st.saved_n": "готово {saved} из {total}",
     "st.links_saved": ["готово {saved} из {n} ссылки", "готово {saved} из {n} ссылок", "готово {saved} из {n} ссылок"],
     "err.generic": "не вышло скачать",
-    "drm": "{name} под drm — бери с bandcamp, youtube или spotify",
+    "drm": "{name} под drm — бери с яндекса, spotify, youtube или bandcamp",
     "q.bandcamp": "bandcamp бесплатно даёт только mp3 128k, 320 и flac — после покупки",
     "q.mp3": "у источника только mp3 {n}k — качаю как есть, выше не бывает",
     "q.lossy": "источник отдаёт ~{n}k — это потолок, flac и wav его не улучшат",
@@ -462,6 +700,7 @@ html, body {
     "info.thanks": "спасибо, что юзаешь wax! всех люблю <3",
     "info.links": "мои другие проекты тут:",
     "made": "сделал jeneverbes",
+    "aria.accounts": "аккаунты",
     "aria.info": "инфо",
     "aria.close": "закрыть",
     "aria.clear": "стереть ссылку",
@@ -486,6 +725,39 @@ const ICON_CLOSE = `<svg viewBox="0 0 24 24" fill="none">
   <path d="M14.5 9.5L9.5 14.5M9.5 9.5L14.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
 </svg>`;
 
+const LOGOS = {
+  link: `<svg viewBox="0 0 24 24" fill="none">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M2.277 7.934C1.355 8.855.72 10.024.448 11.298c-.272 1.275-.17 2.6.295 3.818.465 1.217 1.273 2.274 2.325 3.042 1.052.769 2.305 1.217 3.606 1.289a.75.75 0 0 0 .083-1.498 6.26 6.26 0 0 1-2.804-1.002 6.26 6.26 0 0 1-1.808-2.367 6.26 6.26 0 0 1-.23-2.969 6.26 6.26 0 0 1 1.422-2.616l2.829-2.829a5.25 5.25 0 1 1 7.425 7.425l-1.415 1.414a.75.75 0 1 0 1.061 1.06l1.414-1.413a6.75 6.75 0 0 0-9.546-9.546L2.277 7.934Z" fill="currentColor"/>
+    <path opacity="0.5" d="M10.409 17.834a5.25 5.25 0 0 1 0-7.425l1.414-1.414a.75.75 0 1 0-1.06-1.06L9.347 9.347a6.75 6.75 0 1 0 9.546 9.546l2.829-2.828a6.75 6.75 0 0 0-4.398-11.513.75.75 0 0 0-.083 1.498 5.25 5.25 0 0 1 3.42 8.954l-2.829 2.829a5.25 5.25 0 0 1-7.424 0Z" fill="currentColor"/>
+  </svg>`,
+  yandex: `<svg viewBox="0 0 144 144" fill="none">
+    <path fill="#FFEE00" d="m130.863 57.739-.468-2.327-19.788-3.457 11.498-15.557-1.337-1.462-16.913 8.11 2.139-21.54-1.738-.997-10.295 17.418L82.395 12H80.39l2.74 25.064-29.08-23.269-2.474.732 22.396 28.122-44.323-14.76-2.006 2.261L67.22 52.686l-54.618 4.521-.602 3.39 56.757 6.184-47.33 39.157 2.005 2.726 56.356-30.648-11.164 53.983h3.41l21.592-50.792 13.17 39.756 2.34-1.795-5.415-40.42 20.524 23.268 1.337-2.128-15.711-28.853 21.928 8.111.201-2.46-19.655-14.493 18.518-4.454Z"/>
+  </svg>`,
+  deezer: `<svg viewBox="0 0 24 24" fill="#A238FF">
+    <path d="M.693 10.024c.381 0 .693-1.256.693-2.807 0-1.55-.312-2.807-.693-2.807C.312 4.41 0 5.666 0 7.217s.312 2.808.693 2.808ZM21.038 1.56c-.364 0-.684.805-.91 2.096C19.765 1.446 19.184 0 18.526 0c-.78 0-1.464 2.036-1.784 5-.312-2.158-.788-3.536-1.325-3.536-.745 0-1.386 2.704-1.62 6.472-.442-1.932-1.083-3.145-1.793-3.145s-1.35 1.213-1.793 3.145c-.242-3.76-.874-6.463-1.628-6.463-.537 0-1.013 1.378-1.325 3.535C6.938 2.036 6.262 0 5.474 0c-.658 0-1.247 1.447-1.602 3.665-.217-1.291-.546-2.105-.91-2.105-.675 0-1.221 2.807-1.221 6.272 0 3.466.546 6.273 1.221 6.273.277 0 .537-.476.736-1.273.32 2.928.996 4.938 1.776 4.938.606 0 1.143-1.204 1.507-3.11.251 3.622.875 6.195 1.602 6.195.46 0 .875-1.023 1.187-2.677C10.142 21.6 11 24 12.004 24c1.005 0 1.863-2.4 2.235-5.822.312 1.654.727 2.677 1.186 2.677.728 0 1.352-2.573 1.603-6.195.364 1.906.9 3.11 1.507 3.11.78 0 1.455-2.01 1.775-4.938.208.797.46 1.273.737 1.273.675 0 1.22-2.807 1.22-6.273-.008-3.457-.553-6.272-1.23-6.272ZM23.307 10.024c.381 0 .693-1.256.693-2.807 0-1.55-.312-2.807-.693-2.807-.381 0-.693 1.256-.693 2.807s.312 2.808.693 2.808Z"/>
+  </svg>`,
+  spotify: `<svg viewBox="0 0 24 24" fill="#1ED760">
+    <path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/>
+  </svg>`,
+  apple: `<svg viewBox="0 0 24 24" fill="#FA233B">
+    <path d="M23.994 6.124a9.23 9.23 0 00-.24-2.19c-.317-1.31-1.062-2.31-2.18-3.043a5.022 5.022 0 00-1.877-.726 10.496 10.496 0 00-1.564-.15c-.04-.003-.083-.01-.124-.013H5.986c-.152.01-.303.017-.455.026-.747.043-1.49.123-2.193.4-1.336.53-2.3 1.452-2.865 2.78-.192.448-.292.925-.363 1.408-.056.392-.088.785-.1 1.18 0 .032-.007.062-.01.093v12.223c.01.14.017.283.027.424.05.815.154 1.624.497 2.373.65 1.42 1.738 2.353 3.234 2.801.42.127.856.187 1.293.228.555.053 1.11.06 1.667.06h11.03a12.5 12.5 0 001.57-.1c.822-.106 1.596-.35 2.295-.81a5.046 5.046 0 001.88-2.207c.186-.42.293-.87.37-1.324.113-.675.138-1.358.137-2.04-.002-3.8 0-7.595-.003-11.393zm-6.423 3.99v5.712c0 .417-.058.827-.244 1.206-.29.59-.76.962-1.388 1.14-.35.1-.706.157-1.07.173-.95.045-1.773-.6-1.943-1.536a1.88 1.88 0 011.038-2.022c.323-.16.67-.25 1.018-.324.378-.082.758-.153 1.134-.24.274-.063.457-.23.51-.516a.904.904 0 00.02-.193c0-1.815 0-3.63-.002-5.443a.725.725 0 00-.026-.185c-.04-.15-.15-.243-.304-.234-.16.01-.318.035-.475.066-.76.15-1.52.303-2.28.456l-2.325.47-1.374.278c-.016.003-.032.01-.048.013-.277.077-.377.203-.39.49-.002.042 0 .086 0 .13-.002 2.602 0 5.204-.003 7.805 0 .42-.047.836-.215 1.227-.278.64-.77 1.04-1.434 1.233-.35.1-.71.16-1.075.172-.96.036-1.755-.6-1.92-1.544-.14-.812.23-1.685 1.154-2.075.357-.15.73-.232 1.108-.31.287-.06.575-.116.86-.177.383-.083.583-.323.6-.714v-.15c0-2.96 0-5.922.002-8.882 0-.123.013-.25.042-.37.07-.285.273-.448.546-.518.255-.066.515-.112.774-.165.733-.15 1.466-.296 2.2-.444l2.27-.46c.67-.134 1.34-.27 2.01-.403.22-.043.442-.088.663-.106.31-.025.523.17.554.482.008.073.012.148.012.223.002 1.91.002 3.822 0 5.732z"/>
+  </svg>`,
+  youtube: `<svg viewBox="0 0 24 24" fill="#FF2B2B">
+    <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+  </svg>`,
+  bandcamp: `<svg viewBox="0 0 24 24" fill="#1DA0C3"><path d="M0 18.75l7.437-13.5H24l-7.438 13.5H0z"/></svg>`,
+  soundcloud: `<svg viewBox="0 0 24 24" fill="#FF5500"><path d="M23.999 14.165c-.052 1.796-1.612 3.169-3.4 3.169h-8.18a.68.68 0 0 1-.675-.683V7.862a.747.747 0 0 1 .452-.724s.75-.513 2.333-.513a5.364 5.364 0 0 1 2.763.755 5.433 5.433 0 0 1 2.57 3.54c.282-.08.574-.121.868-.12.884 0 1.73.358 2.347.992s.948 1.49.922 2.373ZM10.721 8.421c.247 2.98.427 5.697 0 8.672a.264.264 0 0 1-.53 0c-.395-2.946-.22-5.718 0-8.672a.264.264 0 0 1 .53 0ZM9.072 9.448c.285 2.659.37 4.986-.006 7.655a.277.277 0 0 1-.55 0c-.331-2.63-.256-5.02 0-7.655a.277.277 0 0 1 .556 0Zm-1.663-.257c.27 2.726.39 5.171 0 7.904a.266.266 0 0 1-.532 0c-.38-2.69-.257-5.21 0-7.904a.266.266 0 0 1 .532 0Zm-1.647.77a26.108 26.108 0 0 1-.008 7.147.272.272 0 0 1-.542 0 27.955 27.955 0 0 1 0-7.147.275.275 0 0 1 .55 0Zm-1.67 1.769c.421 1.865.228 3.5-.029 5.388a.257.257 0 0 1-.514 0c-.21-1.858-.398-3.549 0-5.389a.272.272 0 0 1 .543 0Zm-1.655-.273c.388 1.897.26 3.508-.01 5.412-.026.28-.514.283-.54 0-.244-1.878-.347-3.54-.01-5.412a.283.283 0 0 1 .56 0Zm-1.668.911c.4 1.268.257 2.292-.026 3.572a.257.257 0 0 1-.514 0c-.241-1.262-.354-2.312-.023-3.572a.283.283 0 0 1 .563 0Z"/></svg>`,
+};
+const LOGO_CLASS = {
+  yandex: "svc-logo--ya", deezer: "svc-logo--dz", spotify: "svc-logo--sp",
+  apple: "svc-logo--am", youtube: "svc-logo--yt", bandcamp: "svc-logo--bc", soundcloud: "svc-logo--sc",
+};
+const ACT_ICONS = {
+  plus: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  check: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  error: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 7v6.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg>`,
+};
+
 // All the copy of the page is in the #strings dictionary above, one block per
 // language, under keys. t() looks one up; a list value holds plural forms.
 const STRINGS = JSON.parse(document.getElementById("strings").textContent);
@@ -503,7 +775,8 @@ function pluralIndex(l, n) {
 }
 
 function guessLanguage() {
-  const own = (navigator.languages && navigator.languages[0]) || navigator.language || "";
+  const nav = typeof navigator !== "undefined" ? navigator : null;
+  const own = (nav && ((nav.languages && nav.languages[0]) || nav.language)) || "";
   return /^ru\b/i.test(own) ? "ru" : "en";
 }
 
@@ -557,8 +830,15 @@ const probes = new Map();
 let probeTimer = 0;
 let videoMode = false;   // the audio / video chip; only YouTube links show it
 let videoIndex = 3;      // 1080p: the best that is still H.264, which plays everywhere
+let ytUpgradeFor = "";   // youtube link currently switched to studio flac/320k lookup
+let yandexAvailable = false;
+let yandexHasPlus = false;
+let deezerAvailable = false;
+let providerPriority = "yandex";
 let phase = "idle";      // idle | busy | done | cancelled | error
 let info = false;
+let accounts = false;
+let manualOpen = false;
 let details = false;     // the details screen of the last failed download(s)
 let detailsLogs = null;  // their logs from the server, null while loading
 let copyTimer = 0;
@@ -572,17 +852,62 @@ let batch = null;        // tally of one busy stretch: {saved, failed, cancelled
 let posting = "";       // the link being handed to the server right now
 let lastHeight = 0;
 let doneTimer = 0;
-let deezerAvailable = false;
 let statusMessage = "";   // plain text from the server, or msg(key, vars) written here
 let statusError = false;
 let drmName = "";        // the DRM-locked service the link in the field belongs to
 let revealPath = "";     // what "show in folder" opens after a finished download
 let appVersion = "", ytdlpVersion = "";
+let autoUpdate = true;
+let updateState = "idle";  // idle | checking | available | latest | failed
+let latestVersion = "", releaseUrl = "";
 let handledLink = "";    // the last link the field held: the clipboard never refills it
 const seenLinks = new Set();  // links already handed to the server this session
 
 function isSpotify(value) {
   return /^(?:open|www\.open)\.spotify\.com$/.test(hostOf(value.trim()) || "");
+}
+
+function isYandex(value) {
+  return /^(?:[a-z0-9-]+\.)?music\.yandex\.(?:ru|com|kz|by|uz)$/.test(hostOf(value.trim()) || "");
+}
+
+function isAppleMusic(value) {
+  return /(^|\.)music\.apple\.com$/.test(hostOf(value.trim()) || "");
+}
+
+function isDeezer(value) {
+  return /^(?:deezer\.com|link\.deezer\.com)$/.test(hostOf(value.trim()) || "");
+}
+
+function isYouTubeAudio(value) {
+  return /^(?:youtube\.com|m\.youtube\.com|youtu\.be|music\.youtube\.com)$/.test(hostOf(value.trim()) || "");
+}
+
+function brandOf(value) {
+  const h = hostOf(value.trim()) || "";
+  if (!h) return "";
+  if (isYandex(value)) return "yandex";
+  if (isSpotify(value)) return "spotify";
+  if (isAppleMusic(value)) return "apple";
+  if (isDeezer(value)) return "deezer";
+  if (isYouTubeAudio(value)) return "youtube";
+  if (/(^|\.)bandcamp\.com$/.test(h)) return "bandcamp";
+  if (/(^|\.)soundcloud\.com$/.test(h)) return "soundcloud";
+  return "";
+}
+
+function ytUpgraded(value) {
+  const v = (value || "").trim();
+  return !videoMode && yandexAvailable && isYouTubeAudio(v) && ytUpgradeFor === v;
+}
+
+function authNeededFor(value) {
+  const v = (value || "").trim();
+  if (!isLikelyUrl(v)) return "";
+  if (isYandex(v)) return yandexAvailable ? "" : "yandex";
+  if (isSpotify(v)) return (yandexAvailable || deezerAvailable) ? "" : "any";
+  if (isAppleMusic(v) || isDeezer(v)) return yandexAvailable ? "" : "yandex";
+  return "";
 }
 
 // youtube.com (shorts too) and youtu.be; music.youtube.com stays audio-only
@@ -598,11 +923,15 @@ function probeOf(value) {
   return p && !p.then ? p : null;
 }
 
-// Spotify has Deezer's three; any other link what its source makes worth it
-// (no flac of a lossy stream, no "320" of a 128k mp3); all until it is known.
+// Lossless providers offer their supported qualities; other links what /probe reports.
 function availableFormats() {
-  if (isSpotify(urlEl.value)) return FORMATS.slice(0, 3);
-  const p = probeOf(urlEl.value);
+  const v = urlEl.value;
+  if (isYandex(v) || isAppleMusic(v) || isDeezer(v) || ytUpgraded(v)) return FORMATS;
+  if (isSpotify(v)) {
+    const viaYandex = yandexAvailable && (providerPriority === "yandex" || !deezerAvailable);
+    return viaYandex ? FORMATS : FORMATS.slice(0, 3);
+  }
+  const p = probeOf(v);
   return p && p.formats ? FORMATS.filter(([key]) => p.formats.includes(key)) : FORMATS;
 }
 
@@ -610,7 +939,9 @@ function availableFormats() {
 function fitFormat() {
   const offered = availableFormats();
   if (offered.some(([key]) => key === fmtKey)) return;
-  const p = !isSpotify(urlEl.value) && probeOf(urlEl.value);
+  const v = urlEl.value;
+  const providerLink = isSpotify(v) || isYandex(v) || isAppleMusic(v) || isDeezer(v) || ytUpgraded(v);
+  const p = !providerLink && probeOf(v);
   const best = p && p.best;
   fmtKey = (offered.find(([key]) => key === best) || offered.find(([key]) => key === "mp3_320") || offered[0])[0];
 }
@@ -625,7 +956,8 @@ function chosenFormat() {
 function probeLater() {
   clearTimeout(probeTimer);
   const url = urlEl.value.trim();
-  if (!isLikelyUrl(url) || isSpotify(url) || urlInvalid || probes.has(url)) return;
+  const skip = isSpotify(url) || isYandex(url) || isAppleMusic(url) || isDeezer(url);
+  if (!isLikelyUrl(url) || skip || urlInvalid || probes.has(url)) return;
   probeTimer = setTimeout(() => startProbe(url), 300);
 }
 
@@ -662,8 +994,9 @@ function probeSettled(url, ms) {
 
 // Why the chip offers what it does: what the source really gives.
 function qualityNote() {
-  if (videoChosen() || isSpotify(urlEl.value)) return "";
-  const p = probeOf(urlEl.value);
+  const v = urlEl.value;
+  if (videoChosen() || isSpotify(v) || isYandex(v) || isAppleMusic(v) || isDeezer(v) || ytUpgraded(v)) return "";
+  const p = probeOf(v);
   const s = p && p.source;
   if (!s || s.kind === "lossless") return "";
   if (s.kind === "mp3") {
@@ -704,11 +1037,90 @@ function busyAction() {
   return fresh ? "add" : "cancel";
 }
 
+function styleActionCircle(btn, mode, ariaKey) {
+  btn.className = "btn svc-action " + (mode === "ok" ? "btn--yellow" : mode === "err" ? "btn--red" : "btn--white");
+  btn.innerHTML = mode === "ok" ? ACT_ICONS.check : mode === "err" ? ACT_ICONS.error : ACT_ICONS.plus;
+  btn.setAttribute("aria-label", t(ariaKey));
+}
+
+function renderStatusLine(status, more, authNeed, hasUrl, action) {
+  const box = el("downloadStatus");
+  const msgNode = el("statusMsg");
+  const moreNode = el("statusMore");
+  msgNode.textContent = "";
+  moreNode.textContent = "";
+
+  const idleLike = phase === "idle" || action === "add";
+  if (authNeed && idleLike && !urlInvalid && !statusMessage) {
+    box.hidden = false;
+    box.dataset.more = "false";
+    box.dataset.error = "false";
+    box.dataset.clip = "false";
+    box.tabIndex = -1;
+    const mk = (cls, text, prov) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "status-link " + cls;
+      b.textContent = text;
+      b.addEventListener("click", () => signIn(prov));
+      return b;
+    };
+    if (authNeed === "any") {
+      msgNode.append(
+        mk("status-link--ya", t("auth.sign_ya"), "yandex"),
+        document.createTextNode(t("auth.or")),
+        mk("status-link--dz", t("auth.dz_short"), "deezer"),
+        document.createTextNode(t("auth.for_flac"))
+      );
+    } else if (authNeed === "deezer") {
+      msgNode.append(mk("status-link--dz", t("auth.sign_dz"), "deezer"), document.createTextNode(t("auth.for_flac")));
+    } else {
+      msgNode.append(mk("status-link--ya", t("auth.sign_ya"), "yandex"), document.createTextNode(t("auth.for_flac")));
+    }
+    return true;
+  }
+
+  const v = urlEl.value.trim();
+  const canYtUpgrade = hasUrl && idleLike && !urlInvalid && !videoMode && isYouTubeAudio(v) && yandexAvailable && !statusMessage;
+  if (canYtUpgrade && ytUpgraded(v)) {
+    box.hidden = false;
+    box.dataset.more = "false";
+    box.dataset.error = "false";
+    box.dataset.clip = "false";
+    box.tabIndex = -1;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "status-link status-link--muted";
+    b.textContent = t("yt.back");
+    b.addEventListener("click", () => { ytUpgradeFor = ""; fitFormat(); render(); });
+    msgNode.append(document.createTextNode(t("yt.upgraded") + " · "), b);
+    return true;
+  }
+
+  box.hidden = !status && !canYtUpgrade;
+  msgNode.textContent = status;
+  if (canYtUpgrade) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "status-link";
+    b.textContent = t("yt.find_flac");
+    b.addEventListener("click", () => { ytUpgradeFor = v; fmtKey = "flac"; fmtTouchedFor = v; render(); });
+    if (status) msgNode.append(document.createTextNode(" · "));
+    msgNode.append(b);
+  }
+  moreNode.textContent = more ? t("details.more") : "";
+  box.dataset.more = String(more);
+  box.tabIndex = more ? 0 : -1;
+  box.dataset.error = String(!!(urlInvalid && phase !== "busy") || statusError);
+  box.dataset.clip = String(phase === "done" || (!!status && !canYtUpgrade && !more));
+  box.title = status;
+  return !box.hidden;
+}
+
 function render() {
   const hasUrl = isLikelyUrl(urlEl.value);
   const hasFolder = !!folderEl.value.trim();
-  const spotify = isSpotify(urlEl.value);
-  const needsDeezer = spotify && !deezerAvailable;
+  const authNeed = hasUrl && !urlInvalid ? authNeededFor(urlEl.value) : "";
   const action = phase === "busy" ? busyAction() : "";
   // the filled screen stays while anything runs, even with the field emptied
   const filled = hasUrl || phase !== "idle";
@@ -718,18 +1130,46 @@ function render() {
   el("fmtChip").textContent = chosenFormat()[1];
   el("urlClear").hidden = !urlEl.value;
 
+  // Borderless circular service logo inside the URL input when recognized
+  const brand = hasUrl && !urlInvalid ? brandOf(urlEl.value) : "";
+  urlInput.dataset.branded = String(!!brand);
+  const urlIcon = el("urlIcon");
+  if (brand && LOGO_CLASS[brand]) {
+    urlIcon.className = "svc-logo " + LOGO_CLASS[brand];
+    urlIcon.innerHTML = LOGOS[brand];
+  } else {
+    urlIcon.className = "ic24 input__icon";
+    urlIcon.innerHTML = LOGOS.link;
+  }
+
   if (details && !hasDetails()) details = false;
-  const screen = info || details;  // a screen over the main one, closed by the corner (x)
+  const screen = info || details || accounts;  // a screen over the main one, closed by the corner (x)
   el("mainScreen").hidden = screen;
   el("folderRow").hidden = screen || !filled;
-  el("deezerRow").hidden = screen || !hasUrl || !needsDeezer;
-  el("deezerArl").placeholder = t(deezerAvailable ? "deezer.arl_change" : "deezer.arl");
   actionBtn.hidden = screen || !filled || !hasFolder;
+  el("accountsScreen").hidden = !accounts;
+  el("accountsFoot").hidden = !accounts;
+  el("manualRow").hidden = !accounts || !manualOpen;
   el("infoText").hidden = !info;
-  el("infoRow").hidden = !info;
+  el("infoStack").hidden = !info;
   el("infoMade").hidden = !info;
   el("detailsScreen").hidden = !details;
   el("copyBtn").hidden = !details;
+
+  // Top-right corners: highlight profile icon when link needs sign-in
+  const acctBtn = el("accountsBtn");
+  acctBtn.hidden = screen;
+  const needsAttn = !screen && !!authNeed && phase === "idle";
+  acctBtn.classList.toggle("modal__corner--attn", needsAttn);
+  if (needsAttn) {
+    acctBtn.style.setProperty("--attn", authNeed === "deezer" ? "#C48BFF" : authNeed === "any" ? "#D9EF71" : "#FFEE00");
+  } else {
+    acctBtn.style.removeProperty("--attn");
+  }
+  const hasAnyAcct = yandexAvailable || deezerAvailable;
+  const dot = el("accountsDot");
+  dot.hidden = needsAttn || !hasAnyAcct;
+  dot.classList.toggle("corner-dot--err", yandexAvailable && !yandexHasPlus);
 
   el("cornerIcon").innerHTML = screen ? ICON_CLOSE : ICON_INFO;
   el("cornerBtn").classList.toggle("modal__corner--close", screen);
@@ -753,7 +1193,46 @@ function render() {
     : action === "cancel" ? "btn.cancel" : action === "add" ? "btn.add"
     : videoChosen() ? "btn.grab_video" : "btn.grab");
   actionBtn.disabled = waiting || !!posting ||
-    (action === "cancel" ? !jobs.length || jobs[0].cancelling : urlInvalid || needsDeezer);
+    (action === "cancel" ? !jobs.length || jobs[0].cancelling : urlInvalid || !!authNeed);
+
+  // Accounts screen cards
+  const yaMode = !yandexAvailable ? "none" : (yandexHasPlus ? "ok" : "err");
+  el("yaSub").className = "svc-sub" + (yaMode === "ok" ? " svc-sub--on" : yaMode === "err" ? " svc-sub--err" : "");
+  el("yaSub").textContent = t(yaMode === "ok" ? "acct.ya_plus" : yaMode === "err" ? "acct.ya_free" : "acct.not_conn");
+  styleActionCircle(el("yaAcctBtn"), yaMode,
+    yaMode === "ok" ? "acct.ya_disconnect_aria" : yaMode === "err" ? "acct.ya_fix_aria" : "acct.ya_connect_aria");
+
+  const dzMode = deezerAvailable ? "ok" : "none";
+  el("dzSub").className = "svc-sub" + (dzMode === "ok" ? " svc-sub--on" : "");
+  el("dzSub").textContent = t(dzMode === "ok" ? "acct.dz_ok" : "acct.not_conn");
+  styleActionCircle(el("dzAcctBtn"), dzMode, dzMode === "ok" ? "acct.dz_disconnect_aria" : "acct.dz_connect_aria");
+
+  const bothConn = yandexAvailable && deezerAvailable;
+  const oneConn = (yandexAvailable ? 1 : 0) + (deezerAvailable ? 1 : 0) === 1;
+  el("prioCard").hidden = !bothConn;
+  el("prioBtn").textContent = t(providerPriority === "yandex" ? "acct.prio_ya" : "acct.prio_dz");
+  el("acctSingleNote").hidden = !oneConn;
+  if (oneConn) el("acctSingleNote").textContent = t(yandexAvailable ? "acct.single_ya" : "acct.single_dz");
+
+  // Info screen updates pill
+  const spinning = updateState === "checking";
+  el("updIcon").classList.toggle("upd-spin", spinning);
+  el("autoUpdateBtn").className = "btn input__chip " + (autoUpdate ? "btn--yellow" : "btn--white");
+  el("autoUpdateBtn").textContent = t(autoUpdate ? "upd.auto_on" : "upd.auto_off");
+  el("checkUpdateBtn").disabled = spinning;
+  el("checkUpdateBtn").className = "btn input__chip " + (updateState === "available" ? "btn--yellow" : "btn--white");
+  el("checkUpdateBtn").textContent = t(
+    updateState === "checking" ? "upd.checking" : updateState === "available" ? "upd.install" : "upd.check"
+  );
+  const updSub = el("updSub");
+  updSub.className = "upd-sub" + (updateState === "available" || updateState === "latest" ? " upd-sub--ok" : "");
+  updSub.textContent =
+    updateState === "checking" ? t("upd.checking")
+    : updateState === "available" ? t("upd.avail", { ver: latestVersion })
+    : updateState === "latest" ? t("upd.latest", { ver: appVersion || "?" })
+    : updateState === "failed" ? t("upd.failed")
+    : [appVersion && "v" + appVersion, ytdlpVersion && "yt-dlp " + ytdlpVersion].filter(Boolean).join(" · ");
+
   const queued = phase === "busy" ? jobs.length - 1 : 0;
   // a link that cannot work says why, until a download has something to report
   const drm = urlInvalid && phase !== "busy" ? drmMessage(drmName) : "";
@@ -763,14 +1242,8 @@ function render() {
   const status = drm || (shown && queued > 0 ? `${shown} · ${t("st.queued", { n: queued })}` : shown) || note;
   // a failed or partial download offers its details right on the status line
   const more = !drm && hasDetails();
-  el("downloadStatus").hidden = screen || !status;
-  el("statusMsg").textContent = status;
-  el("statusMore").textContent = more ? t("details.more") : "";
-  el("downloadStatus").dataset.more = String(more);
-  el("downloadStatus").tabIndex = more ? 0 : -1;
-  el("downloadStatus").dataset.error = String(!!drm || statusError);
-  el("downloadStatus").dataset.clip = String(phase === "done" || !!note);
-  el("downloadStatus").title = note;
+  const hasStatus = screen ? (el("downloadStatus").hidden = true, false) : renderStatusLine(status, more, authNeed, hasUrl, action);
+
   el("infoMade").textContent = [t("made"), appVersion && "v" + appVersion,
     ytdlpVersion && "yt-dlp " + ytdlpVersion].filter(Boolean).join(" · ");
   el("langBtn").textContent = lang;
@@ -778,7 +1251,8 @@ function render() {
 
   progressEl.hidden = screen || phase === "idle";
 
-  resize(details ? 558 : info ? 396 : (!filled ? 260 : !hasFolder ? 336 : 432) + (hasUrl && needsDeezer ? 76 : 0) + (status ? 50 : 0));
+  const acctH = 336 + (bothConn ? 72 : 0) + (manualOpen ? 72 : 0);
+  resize(details ? 558 : info ? 432 : accounts ? acctH : (!filled ? 260 : !hasFolder ? 336 : 396) + (hasStatus ? 36 : 0));
 }
 
 // The outline glides to each reported percent instead of jumping to it, and
@@ -852,28 +1326,136 @@ async function loadStatus() {
     const d = await (await fetch("/status")).json();
     appVersion = d.version || "";
     ytdlpVersion = d.ytdlp_version || "";
+    if (typeof d.auto_update === "boolean") autoUpdate = d.auto_update;
   } catch (e) {}
   render();
 }
 
-async function loadDeezer() {
-  try { deezerAvailable = (await (await fetch("/deezer-session")).json()).available; } catch (e) {}
+async function loadAccounts() {
+  try {
+    const d = await (await fetch("/accounts")).json();
+    yandexAvailable = !!(d.yandex && d.yandex.connected);
+    yandexHasPlus = !!(d.yandex && d.yandex.has_plus);
+    deezerAvailable = !!(d.deezer && d.deezer.connected);
+    if (d.priority) providerPriority = d.priority;
+  } catch (e) {}
   render();
 }
-el("connectDeezer").addEventListener("click", async () => {
+
+async function signIn(provider) {
+  const bridge = api(provider === "deezer" ? "login_deezer" : "login_yandex");
+  if (!bridge) {
+    accounts = true;
+    manualOpen = true;
+    render();
+    el("manualSecret").focus();
+    return;
+  }
   try {
-    const response = await fetch("/deezer-session", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({arl:el("deezerArl").value})});
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error);
-    deezerAvailable = true;
-    el("deezerArl").value = "";
-    statusMessage = msg("deezer.added");
+    const res = await bridge;
+    await loadAccounts();
+    if (res && res.ok) {
+      statusError = false;
+      statusMessage = provider === "deezer" ? msg("deezer.added") : msg(yandexHasPlus ? "yandex.added" : "yandex.added_free");
+      if (accounts) accounts = false;
+    } else if (res && res.error) {
+      statusMessage = res.error;
+      statusError = true;
+    }
+  } catch (e) {}
+  render();
+}
+
+async function signOut(provider) {
+  try {
+    await fetch(provider === "deezer" ? "/deezer-session" : "/yandex-session", { method: "DELETE" });
+    if (provider === "yandex") ytUpgradeFor = "";
+    await loadAccounts();
+  } catch (e) {}
+}
+
+el("yaAcctBtn").addEventListener("click", () => {
+  if (!yandexAvailable || !yandexHasPlus) signIn("yandex");
+  else signOut("yandex");
+});
+el("dzAcctBtn").addEventListener("click", () => {
+  if (!deezerAvailable) signIn("deezer");
+  else signOut("deezer");
+});
+el("prioBtn").addEventListener("click", async () => {
+  providerPriority = providerPriority === "yandex" ? "deezer" : "yandex";
+  render();
+  try {
+    await fetch("/accounts/priority", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ priority: providerPriority }),
+    });
+  } catch (e) {}
+});
+el("manualToggle").addEventListener("click", () => {
+  manualOpen = !manualOpen;
+  render();
+  if (manualOpen) el("manualSecret").focus();
+});
+el("manualConnect").addEventListener("click", async () => {
+  const val = el("manualSecret").value.trim();
+  if (!val) return;
+  const isArl = /^[0-9a-f]{192}$/i.test(val);
+  try {
+    const endpoint = isArl ? "/deezer-session" : "/yandex-session";
+    const body = isArl ? { arl: val } : { token: val };
+    const r = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    el("manualSecret").value = "";
+    manualOpen = false;
+    await loadAccounts();
     statusError = false;
-  } catch (e) { statusMessage = e.message; statusError = true; }
+    statusMessage = isArl ? msg("deezer.added") : msg(yandexHasPlus ? "yandex.added" : "yandex.added_free");
+    accounts = false;
+  } catch (e) {
+    statusMessage = e.message;
+    statusError = true;
+    accounts = false;
+  }
+  render();
+});
+el("manualSecret").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") el("manualConnect").click();
+});
+
+el("autoUpdateBtn").addEventListener("click", async () => {
+  autoUpdate = !autoUpdate;
+  render();
+  try {
+    await fetch("/update-settings", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ auto_update: autoUpdate }),
+    });
+  } catch (e) {}
+});
+el("checkUpdateBtn").addEventListener("click", async () => {
+  if (updateState === "checking") return;
+  if (updateState === "available" && releaseUrl) {
+    if (!api("open_url", releaseUrl)) window.open(releaseUrl, "_blank");
+    return;
+  }
+  updateState = "checking";
+  render();
+  try {
+    const r = await fetch("/check-updates", { method: "POST" });
+    const d = await r.json();
+    if (d.ytdlp_version) ytdlpVersion = d.ytdlp_version;
+    if (d.app_version) appVersion = d.app_version;
+    latestVersion = d.latest_version || appVersion;
+    releaseUrl = d.release_url || "";
+    updateState = d.ok ? (d.update_available ? "available" : "latest") : "failed";
+  } catch (e) { updateState = "failed"; }
   render();
 });
 
-el("browseBtn").addEventListener("click", async () => {
+el("browseBtn").addEventListener("click", async (e) => {
+  e.preventDefault();
   edited();
   const d = await (await fetch("/choose-folder", { method: "POST" })).json();
   if (d.path) folderEl.value = d.path;
@@ -894,7 +1476,7 @@ async function enqueue() {
     phase = "busy";
     jobs = [];
     batch = { saved: 0, failed: 0, cancelled: 0, total: 0, error: "", result: null, folder: "", failedIds: [] };
-    statusMessage = msg(isSpotify(url) ? "st.connecting" : "st.starting");
+    statusMessage = msg(isYandex(url) || ytUpgraded(url) ? "st.connecting_ya" : isSpotify(url) ? "st.connecting" : "st.starting");
     statusError = false;
     progressEl.dataset.state = "";
     setProgress(0);
@@ -904,7 +1486,8 @@ async function enqueue() {
 
   // grabbed before the probe answered: give it a moment, then start with the
   // source's best (or keep the hand-picked format if the source has it)
-  if (!videoChosen() && !isSpotify(url)) {
+  const providerLink = isSpotify(url) || isYandex(url) || isAppleMusic(url) || isDeezer(url) || ytUpgraded(url);
+  if (!videoChosen() && !providerLink) {
     clearTimeout(probeTimer);
     if (isLikelyUrl(url) && !probes.has(url)) startProbe(url);
     await probeSettled(url, 8000);
@@ -918,7 +1501,12 @@ async function enqueue() {
     const r = await fetch("/download", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, format: chosenFormat()[0], output_path: folderEl.value.trim() }),
+      body: JSON.stringify({
+        url,
+        format: chosenFormat()[0],
+        output_path: folderEl.value.trim(),
+        prefer_lossless: ytUpgraded(url),
+      }),
     });
     ({ stream_id, error } = await r.json());
   } catch (e) { error = String(e); }
@@ -964,6 +1552,7 @@ function follow(job) {
       if (event.type === "error") {
         errorMessage = event.message;
         if (event.code === "go.connect") deezerAvailable = false;
+        if (event.code === "ya.connect") { yandexAvailable = false; yandexHasPlus = false; }
       }
       if (event.type === "result") result = event;
       render();
@@ -1192,9 +1781,15 @@ el("copyBtn").addEventListener("click", async () => {
   copyTimer = setTimeout(() => { copyState = "copy"; render(); }, 1500);
 });
 
-// ===== info screen =====
+// ===== info & accounts screens =====
+el("accountsBtn").addEventListener("click", () => {
+  info = details = false;
+  accounts = true;
+  loadAccounts();
+  render();
+});
 el("cornerBtn").addEventListener("click", () => {
-  if (details) { details = false; render(); return; }
+  if (details || accounts) { details = accounts = manualOpen = false; render(); return; }
   info = !info;
   if (info) loadStatus();
   render();
@@ -1236,14 +1831,14 @@ el("infoRow").addEventListener("click", (e) => {
 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (info || details) { info = details = false; render(); return; }
+  if (info || details || accounts) { info = details = accounts = manualOpen = false; render(); return; }
   api("close_window");
 });
 
 // ===== URL validation (DRM-only services have no yt-dlp extractor) =====
 const UNSUPPORTED = [
-  [/(^|\.)music\.apple\.com$/, "apple music"], [/(^|\.)itunes\.apple\.com$/, "itunes"],
-  [/(^|\.)deezer\.com$/, "deezer"], [/(^|\.)tidal\.com$/, "tidal"], [/music\.amazon\./, "amazon music"],
+  [/(^|\.)itunes\.apple\.com$/, "itunes"],
+  [/(^|\.)tidal\.com$/, "tidal"], [/music\.amazon\./, "amazon music"],
   [/(^|\.)pandora\.com$/, "pandora"], [/(^|\.)qobuz\.com$/, "qobuz"], [/(^|\.)napster\.com$/, "napster"],
   [/(^|\.)audible\.com$/, "audible"], [/(^|\.)shazam\.com$/, "shazam"],
 ];
@@ -1290,6 +1885,8 @@ urlEl.addEventListener("keydown", (e) => {
 function setUrl(link) {
   info = false;
   details = false;
+  accounts = false;
+  ytUpgradeFor = "";
   filledLink = link;
   wholeOnClick = true;
   urlEl.value = link;
@@ -1404,10 +2001,12 @@ async function initTools() {
 window.addEventListener("pywebviewready", initTools);
 if (window.pywebview) initTools();  // in case the bridge landed before this ran
 
+el("yaLogo").innerHTML = LOGOS.yandex;
+el("dzLogo").innerHTML = LOGOS.deezer;
 applyLanguage();
 loadLanguage();
 loadFolder();
-loadDeezer();
+loadAccounts();
 loadStatus();
 urlEl.focus();
 </script>
